@@ -1,4 +1,4 @@
-# Squirrel den: notes for Claude
+# Nutshell: notes for Claude
 
 A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build step and no libraries.
 
@@ -11,6 +11,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 
 ## Design rules, agreed with the owner
 - Avoid visual clutter: it makes concentrating impossible. One job per screen, one fact per tile, one highlighted (yellow) thing at most.
+- The app is called Nutshell. The squirrel is called Noisette (the owner can rename them in the app).
 - Always keep the room illustration, and the slightly grainy watercolour style.
 - Kind words, never guilt. A smaller reward for doing a bit, the full one for the goal. Hazelnuts are never taken away.
 - The happy jar never costs or earns anything.

@@ -1,6 +1,6 @@
-# Squirrel den 🐿️
+# Nutshell 🐿️
 
-A calm, cozy day companion with a watercolour squirrel. Six small tiles, one fact each, and every screen does one job.
+Your day in a nutshell: a calm, cozy companion with a watercolour squirrel called Noisette. Six small tiles, one fact each, and every screen does one job.
 
 - **Today** – this week's things, with repeats and small steps
 - **How I am** – one question at a time, plus a two-week look back
