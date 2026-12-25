@@ -22,7 +22,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 ## Saved data: keep these names, or saved things get lost
 Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact database under `data/users/<id>/lists/...`; elsewhere in localStorage under `dormouse-den` (the old name, on purpose).
 - `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner)
-- `days` (by date, a day ends at 4 am): done, skip, off, bed, wake, rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy
+- `days` (by date, a day ends at 4 am): done, skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy
 - `meta`: den, care, supp, hobbies, study, joys
 - How often (care and supplements): `n` = every n days from `from`, or `days` = weekdays, or neither = every day. Older saves may have `every: 2`.
 
