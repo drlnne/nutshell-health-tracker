@@ -1,0 +1,40 @@
+# Publishes the installable app to https://drlnne.github.io/nutshell-health-tracker/
+# GitHub runs these steps after every push to main. It waits while the repository is private.
+name: Publish the app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Build the app
+        run: npm run site
+      - name: Pack the built app
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: Put it online
+        id: publish
+        uses: actions/deploy-pages@v5

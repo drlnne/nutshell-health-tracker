@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "A calm, cozy day companion with a watercolour squirrel",
-  "scripts": { "start": "python3 -m http.server 8000", "test": "node tests/all.js" },
+  "scripts": { "start": "python3 -m http.server 8000", "site": "node pages/build.js",
+    "test": "npm run -s site && node tests/all.js" },
   "devDependencies": { "playwright": "*" }
 }

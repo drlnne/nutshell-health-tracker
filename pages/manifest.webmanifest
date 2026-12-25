@@ -1,0 +1,16 @@
+{
+  "name": "Nutshell",
+  "short_name": "Nutshell",
+  "description": "Your day in a nutshell, with a watercolour squirrel",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#29131a",
+  "theme_color": "#55283a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-full-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

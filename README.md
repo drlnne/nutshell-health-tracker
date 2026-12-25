@@ -11,6 +11,15 @@ Your day in a nutshell: a calm, cozy companion with a watercolour squirrel calle
 
 Finished things earn hazelnuts, which furnish the squirrel's room.
 
+## Put it on a phone
+
+Open https://drlnne.github.io/nutshell-health-tracker/ on the phone.
+
+- **Android:** in Chrome, open the ⋮ menu, then choose “Add to Home screen”.
+- **iPhone:** in Safari, open the Share menu, then choose “Add to Home Screen”.
+
+It opens from its own icon and works without internet. Everything stays on that phone, so save a backup file now and then: tap the room, then Backup.
+
 ## Try it on a computer
 
 ```
