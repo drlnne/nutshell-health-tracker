@@ -35,6 +35,7 @@ Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact
 ## Two versions of the same app
 - **In Claude** (the artifact): saves to the account, and Claude can read the entries when asked.
 - **Installable** (GitHub Pages, https://drlnne.github.io/nutshell-health-tracker/): `npm run site` builds it into `site/` from the same files plus `pages/` (icons, font, manifest, offline copy). There is no account there: everything stays on that device, so the backup file matters. `.github/workflows/publish.yml` puts it online after every push to main, once the repository is public.
+- The owner chose the installable one for every day (December 2026), and shares a backup file or copied text in a chat when they want insights. Treat those as private: never save them in this repository.
 - They don't share entries. A backup file moves them from one to the other.
 - Dear Things lives on the same github.io address and shares its browser storage: keep our names (`dormouse-den...`, `nutshell-...`) and never clear storage or caches that aren't ours.
 
