@@ -19,6 +19,8 @@ npm start
 
 Then open http://localhost:8000. Run this way, it saves only in that browser. The version on claude.ai saves to your Claude account.
 
+Your own copy of everything you saved: tap the room, then Backup.
+
 ## Change it with Claude Code
 
 Open this folder in Claude Code and say what you'd like in plain words. `CLAUDE.md` tells it how the app works and what to leave alone.

@@ -24,7 +24,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact database under `data/users/<id>/lists/...`; elsewhere in localStorage under `dormouse-den` (the old name, on purpose).
 - `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner)
 - `days` (by date, a day ends at 4 am): done, skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy
-- `meta`: den (name, owned, look), care, supp, hobbies, study, joys
+- `meta`: den (name, owned, look, bk = day of the last backup), care, supp, hobbies, study, joys
 - How often (care and supplements): `n` = every n days from `from`, or `days` = weekdays, or neither = every day. Older saves may have `every: 2`.
 
 ## Putting a change live
@@ -32,5 +32,7 @@ The app is a private claude.ai artifact: https://claude.ai/artifact/KoaMJevEYdQt
 1. Run `npm test` and look at the screenshots.
 2. Update that same artifact (never a new one), sending only `index.html`, `app.js`, `art.js` and changed pictures.
 3. Commit.
+
+The artifact declares `db`, `user`, `downloads` and `ui`; keep all four. Backups (`pack`, `unpack` in `app.js`) must keep opening files made by older versions.
 
 Never put personal routines, health details or names in the code, tests or commits. They belong in the saved data only.

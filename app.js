@@ -17,7 +17,7 @@ const monday = k => add(k, -((D(k).getDay() + 6) % 7));
 /* ---------- storage: private database when signed in, this browser otherwise ---------- */
 const KINDS = ['tasks', 'days', 'meta'], LS = 'dormouse-den';
 const S = { tasks: {}, days: {}, meta: {} };
-let mode = 'wait', refs = {}, open = false;
+let mode = 'wait', refs = {}, open = false, dl = null;   // dl = the viewer's way to save a file
 const dirty = new Set(), busy = new Set(), tries = {};
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
 const bar = (t, b) => { $('bar').hidden = !t; $('bar').textContent = t || ''; if (b) { const x = document.createElement('button'); x.textContent = b; x.dataset.a = 'retry'; $('bar').append(' ', x); } };
@@ -35,6 +35,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) [...d
 function goLocal(msg) { mode = 'local'; Object.assign(S, ls.get(LS) || {}); bar(msg); ready(); }
 async function connect() {
   if (!window.claude?.use) return goLocal();
+  claude.use('downloads').then(x => { dl = x; if (view === 'den') render(); }).catch(() => {});
   const slow = setTimeout(() => bar('Still waking the den up. Your things are safe, the connection is just slow.'), 10000);
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]).catch(() => []), id = await user?.id?.();
   if (!db || !id) { clearTimeout(slow); return goLocal('Not connected to your account right now, so things save in this browser only.'); }
@@ -241,6 +242,8 @@ const V = {
     <details id="all"><summary>Everything for the room</summary><div class="shop">${[...ART.items].sort((x, y) => x.cost - y.cost).map(i => { const o = m.owned.includes(i.id); return `<div><img class="${o || p >= i.cost ? '' : 'off'}" src="${ART.url(i.id)}" alt=""><b>${i.name}</b>${b('buy', i.id, o ? 'It’s home' : `${ART.nut}${i.cost}`, 'small', o || p < i.cost ? 'disabled' : '')}</div>`; }).join('')}</div></details>
     <details id="wk"><summary>What I did this week</summary>${[...Array(7)].map((_, i) => add(T0(), -i)).filter(k => whole(k).length).map(k => `<p><b>${cap(nice(k))}</b><br>${whole(k).map(y => esc(y.title)).join(', ')}</p>`).join('') || '<p class="mut">Finished things land here, for days when it feels like you did nothing.</p>'}</details>
     <details id="lk2"><summary>App colours</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div></details>
+    <details id="bk"><summary>Backup</summary><p>Everything you’ve saved, as a copy that’s only yours. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last one: ' + nice(m.bk) : 'No backup yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
+      <details id="bk2"><summary>Bring a backup back</summary><p class="mut">This adds what’s missing. What you have now stays as it is.</p><label class="file">Choose the file<input type="file" id="bkf" accept=".json,application/json"></label><form data-f="back"><textarea name="v" class="field" rows="2" aria-label="Or paste the text" placeholder="Or paste the text here"></textarea><button class="sec">Bring it back</button></form></details></details>
     <details id="nm"><summary>My squirrel’s name</summary>${field('name', 'Name', 'Save', `value="${esc(m.name)}"`)}</details>`; },
 };
 const TITLE = { today: 'Today', thing: 'One thing', me: 'How I am', look: 'Looking back', care: 'Tonight', plan: 'My evenings', supp: 'Supplements', study: 'Studying', hobby: 'Hobbies', later: 'Later', jar: 'Happy jar', den: 'The room' };
@@ -329,21 +332,39 @@ const A = {
   // the happy jar
   keep: i => { setCfg('joys', { list: [...joys(), { id: uid(), t: STARTERS[i][0], e: STARTERS[i][1] }] }); if (arg !== 'ideas') go('jar-ideas'); else render(); }, nope: i => { setCfg('joys', { no: [...(cfg('joys').no || []), +i] }); render(); }, jf: v => { jf = v; jid = null; render(); },
   another: f => { const L = joys().filter(j => (!f || j.e === f) && j.id !== jid); jid = L[Math.random() * L.length | 0].id; render(); }, enjoy: id => { setDay(T0(), { joy: id }); setSub('enjoy'); }, joyDel: id => drop('joys', id, 'Taken out of the jar.'),
+  backup: async () => { const f = { filename: `nutshell-${T0()}.json`, data: pack() };
+    try { if (dl?.save) await dl.save(f); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: 'application/json' })); a.download = f.filename; a.click(); } setM({ bk: T0() }); render(); toast('Backup saved.'); }
+    catch (e) { toast(e?.code === 'declined' ? 'No file saved.' : e?.code === 'rate_limited' ? 'One moment, then try again.' : 'Files can’t be saved from here. Open Nutshell in your browser, or copy it as text.'); } },
+  bkText: async () => { try { await navigator.clipboard.writeText(pack()); setM({ bk: T0() }); render(); toast('Copied. Paste it into a private note.'); } catch { toast('Copying was blocked here, sorry.'); } },
   look: v => { setM({ look: v }); render(); },
   buy: id => { const i = ART.items.find(x => x.id === id), was = M().owned; if (purse() < i.cost || was.includes(id)) return; setM({ owned: [...was, id] }); render(); scrollTo(0, 0); toast(`${i.name}: it’s home.`, () => { setM({ owned: was }); render(); }); },
 };
+// a backup is everything saved, as plain text; bringing one back only ever adds
+const pack = () => JSON.stringify({ app: 'nutshell', v: 1, saved: T0(), ...S }, null, 1);
+function unpack(text) {
+  let o; try { o = JSON.parse(text); } catch { } if (o?.app !== 'nutshell') return toast('That doesn’t look like a Nutshell backup.');
+  const gone = new Set(Object.values(S.days).flatMap(d => (d.done || []).filter(x => !x.s).map(x => x.id)));   // finished since then, so it stays finished
+  const was = copyOf(S), keys = [], join = (a = [], c = [], k) => [...c, ...a.filter(x => !c.some(y => y[k] === x[k]))];
+  for (const kind of KINDS) for (const [id, l] of Object.entries(o[kind] || {})) { if (!/^[\w-]{1,80}$/.test(id) || id === '__proto__' || !l || typeof l !== 'object') continue; const r = S[kind][id]; let n = l; if (kind === 'tasks' && !l.rep && gone.has(id)) continue;
+    if (r) { if (kind === 'tasks') continue; n = { ...l, ...r }; if (kind === 'days' && (l.done || r.done)) n.done = join(l.done, r.done, 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(l.list, r.list, 'id'); if (id === 'den') n.owned = [...new Set([...(r.owned || []), ...(l.owned || [])])]; }
+    if (r && JSON.stringify(Object.entries(n).sort()) === JSON.stringify(Object.entries(r).sort())) continue; S[kind][id] = n; keys.push(kind + '/' + id); }
+  const save = async () => { keys.forEach(k => dirty.add(k)); for (const k of keys) await flush(k); };       // one after the other, so a big backup isn't refused
+  save(); render(); if (!keys.length) return toast('Nothing was missing. It’s all here already.');
+  toast('It’s all back.', () => { for (const k of keys) { const [kind, id] = k.split('/'); was[kind][id] ? S[kind][id] = was[kind][id] : delete S[kind][id]; } save(); render(); });
+}
 // small forms that live inside a screen
 const F = {
   topic: o => { const id = uid(); setCfg('study', { list: [...topics(), { id, t: o.v, at: '' }], cur: id }); go('study'); }, next: o => { const x = topic(); setCfg('study', { list: topics().map(t => t.id === x.id ? { ...t, at: o.v } : t) }); go(''); toast('I’ll remember where you stopped.'); },
   name: o => { setM({ name: o.v }); render(); toast(`Hello, ${o.v}.`); }, joy: o => { setCfg('joys', { list: [...joys(), { id: uid(), t: o.v, e: o.e }] }); go('jar-all'); toast('It’s in the jar.'); },
   supp: (o, f) => { const L = supps(), was = L.find(x => x.id === o.id), q = readFreq(f, was); if (!q) return; const n = { id: was?.id || uid(), t: o.v, w: o.w, ...q }; setCfg('supp', { list: was ? L.map(x => x === was ? n : x) : [...L, n] }); go('supp'); cache.main = null; render(); },
   hobby: o => { const g = Math.max(1, Math.min(999, +o.goal || 1)); if (o.id) { const h = hobby(o.id), k = T0(), x = day(k).hob?.[o.id]; if (x) { if (h.unit !== o.unit) { const hob = { ...day(k).hob }; delete hob[o.id]; setDay(k, { hob }); } else setDay(k, { hob: { ...day(k).hob, [o.id]: { ...x, g } } }); } setHobby(o.id, { t: o.v, goal: g, unit: o.unit }); setSub(''); } else { const id = uid(); setCfg('hobbies', { list: [...hobbies(), { id, t: o.v, pic: o.pic, unit: o.unit, goal: g }] }); go('hobby-' + id); } },
+  back: (o, f, el) => { el.reset(); unpack(o.v); },
   sleep: o => { const k = T0(), first = !checked(day(k)), to = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0))), slp = to(o.h, 23) * 60 + to(o.m, 59) || null, score = to(o.s, 100) || null; setDay(k, { slp, score, bed: null, wake: null }); if (first && checked(day(k))) toast('Checked in. +3 hazelnuts'); A.next('sleep'); },
   plan: (o, f) => { const was = cares().find(c => c.id === o.id), q = readFreq(f, was); if (!q) return; const c = { id: o.id || uid(), t: o.v, note: (o.note || '').trim(), ...q }; setCfg('care', { list: was ? cares().map(x => x === was ? c : x) : [...cares(), c] }); go('plan'); },
 };
-document.addEventListener('submit', e => { const n = e.target.dataset.f, f = F[n]; if (!f) return; e.preventDefault(); const d = new FormData(e.target), o = Object.fromEntries(d); o.v = (o.v || '').trim(); if (o.v || n === 'sleep') f(o, d); });
+document.addEventListener('submit', e => { const n = e.target.dataset.f, f = F[n]; if (!f) return; e.preventDefault(); const d = new FormData(e.target), o = Object.fromEntries(d); o.v = (o.v || '').trim(); if (o.v || n === 'sleep') f(o, d, e.target); });
 document.addEventListener('click', e => { const x = e.target.closest('[data-a]'); if (x && !x.disabled) A[x.dataset.a]?.(x.dataset.v); });
-document.addEventListener('change', e => { if ('freq' in e.target.dataset) { const v = e.target.value, f = e.target.form; f.querySelector('[data-on=days]').hidden = v !== 'days'; f.querySelector('[data-on=date]').hidden = v === 'days' || v === '1'; return; } });
+document.addEventListener('change', e => { if (e.target.id === 'bkf') { const f = e.target.files[0]; e.target.value = ''; f?.text().then(unpack); return; } if ('freq' in e.target.dataset) { const v = e.target.value, f = e.target.form; f.querySelector('[data-on=days]').hidden = v !== 'days'; f.querySelector('[data-on=date]').hidden = v === 'days' || v === '1'; return; } });
 $('back').addEventListener('click', () => { if (forced && view === 'me') { forced = null; return render(); } go(up()); });
 $('add').addEventListener('click', () => { $('dlg').showModal(); $('what').focus(); });
 $('what').addEventListener('input', e => ls.set(LS + '-draft', e.target.value || null));
