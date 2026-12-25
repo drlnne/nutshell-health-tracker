@@ -21,6 +21,8 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 - Works from 360px wide, in light and dark, with 44px tap targets and an Undo for changes.
 
 ## Saved data: keep these names, or saved things get lost
+Everything is saved twice: in the account, and as a copy on the device (`dormouse-den-copy`, written by `keep`). On opening, `mend` sends what never reached the account and offers to bring back what the account has lost. Without a connection the app carries on from the copy, and `merge` moves the changes over next time.
+
 Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact database under `data/users/<id>/lists/...`; elsewhere in localStorage under `dormouse-den` (the old name, on purpose).
 - `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner)
 - `days` (by date, a day ends at 4 am): done, skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy

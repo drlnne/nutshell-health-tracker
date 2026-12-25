@@ -15,30 +15,37 @@ const fmt = (k, o) => D(k).toLocaleDateString('en-GB', o), nice = k => ({ 0: 'to
 const monday = k => add(k, -((D(k).getDay() + 6) % 7));
 
 /* ---------- storage: private database when signed in, this browser otherwise ---------- */
-const KINDS = ['tasks', 'days', 'meta'], LS = 'dormouse-den';
+const KINDS = ['tasks', 'days', 'meta'], LS = 'dormouse-den', CP = LS + '-copy';
 const S = { tasks: {}, days: {}, meta: {} };
 let mode = 'wait', refs = {}, open = false, dl = null;   // dl = the viewer's way to save a file
 const dirty = new Set(), busy = new Set(), tries = {};
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
-const bar = (t, b) => { $('bar').hidden = !t; $('bar').textContent = t || ''; if (b) { const x = document.createElement('button'); x.textContent = b; x.dataset.a = 'retry'; $('bar').append(' ', x); } };
-function put(kind, id, v) { v ? S[kind][id] = v : delete S[kind][id]; dirty.add(kind + '/' + id); setTimeout(() => flush(kind + '/' + id), 350); }
+const bar = (t, ...bs) => { $('bar').hidden = !t; $('bar').textContent = t || ''; for (const [b, a] of bs) { const x = document.createElement('button'); x.textContent = b; x.dataset.a = a; $('bar').append(' ', x); } };
+function put(kind, id, v) { v ? S[kind][id] = v : delete S[kind][id]; dirty.add(kind + '/' + id); setTimeout(() => flush(kind + '/' + id), 350); keep(); }
 async function flush(k) {
   if (!open || busy.has(k) || !dirty.has(k)) return;
   dirty.delete(k);
   if (mode === 'local') { if (!ls.set(LS, S)) bar('This browser isn’t letting me save. What you add now will be gone when you close the page.'); return; }
   const [kind, id] = k.split('/'), v = S[kind][id]; busy.add(k); let ok = true;
   try { v ? await refs[kind].doc(id).set(JSON.parse(JSON.stringify(v))) : await refs[kind].doc(id).delete(); if (tries[k]) { delete tries[k]; if (!Object.keys(tries).length) bar(); } }
-  catch (e) { ok = false; dirty.add(k); tries[k] = (tries[k] || 0) + 1; if (e?.code === 'unavailable' && tries[k] < 4) setTimeout(() => flush(k), 1500 * tries[k] + Math.random() * 800); else bar('That didn’t save yet.', 'Try again'); }
-  busy.delete(k); if (ok && dirty.has(k)) flush(k);
+  catch (e) { ok = false; dirty.add(k); tries[k] = (tries[k] || 0) + 1; if (e?.code === 'unavailable' && tries[k] < 4) setTimeout(() => flush(k), 1500 * tries[k] + Math.random() * 800); else bar('Saved on this device, but not in your account yet.', ['Try again', 'retry']); }
+  busy.delete(k); keep(); if (ok && dirty.has(k)) flush(k);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) [...dirty].forEach(flush); else render(); });
-function goLocal(msg) { mode = 'local'; Object.assign(S, ls.get(LS) || {}); bar(msg); ready(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); [...dirty].forEach(flush); } else render(); });
+function goLocal(msg) {
+  mode = 'local'; const o = ls.get(LS), c = o ? null : ls.get(CP); if (o) Object.assign(S, o);
+  if (c?.app === 'nutshell') {                                            // out of reach: carry on from the copy, and remember where we started
+    const b = {}; for (const k of KINDS) { S[k] = c[k] || {}; b[k] = { ...S[k] }; } for (const k of c.pend || []) { const [kind, id] = split(k); delete b[kind]?.[id]; }
+    ls.set(LS + '-base', b); ls.set(LS, S); ls.set(CP, { ...c, pend: [] });
+  }
+  bar(msg); ready();
+}
 async function connect() {
   if (!window.claude?.use) return goLocal();
   claude.use('downloads').then(x => { dl = x; if (view === 'den') render(); }).catch(() => {});
   const slow = setTimeout(() => bar('Still waking the den up. Your things are safe, the connection is just slow.'), 10000);
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]).catch(() => []), id = await user?.id?.();
-  if (!db || !id) { clearTimeout(slow); return goLocal('Not connected to your account right now, so things save in this browser only.'); }
+  if (!db || !id) { clearTimeout(slow); return goLocal('Not connected to your account right now. Things save on this device and move over next time.'); }
   mode = 'db'; const seen = new Set();
   for (const kind of KINDS) {
     refs[kind] = db.collection(`data/users/${id}/lists/${kind}`);
@@ -46,16 +53,34 @@ async function connect() {
       const got = new Set();
       for (const d of sn.docs) { got.add(d.id); const k = kind + '/' + d.id; if (!dirty.has(k) && !busy.has(k)) S[kind][d.id] = JSON.parse(JSON.stringify(d.data())); }
       if (!sn.metadata.fromCache) { for (const i in S[kind]) if (!got.has(i) && !dirty.has(kind + '/' + i) && !busy.has(kind + '/' + i)) delete S[kind][i];
-        seen.add(kind); if (seen.size === KINDS.length && !open) { clearTimeout(slow); bar(); ready(); merge(); } }
+        seen.add(kind); if (seen.size === KINDS.length && !open) { clearTimeout(slow); bar(); ready(); merge(); mend(); } }
+      keepSoon();
       render();
     }, () => { clearTimeout(slow); bar('The den lost its connection. Reload the page to carry on saving.'); if (!open) $('main').inert = true; });
   }
 }
-function merge() {                                                        // bring in anything saved during an offline visit
-  const o = ls.get(LS); if (!o) return;
-  for (const kind of KINDS) for (const id in o[kind] || {}) { const l = o[kind][id], r = S[kind][id];
-    if (!r) put(kind, id, l); else if (kind === 'days') put(kind, id, { ...l, ...r, done: [...(l.done || []), ...(r.done || [])] }); }
-  ls.set(LS, null); render();
+// Everything is saved twice: in the account and as a copy on this device. The copy also lists what hasn't reached the account yet (pend).
+const canon = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x), same = (a, b) => canon(a) === canon(b);
+const join = (a = [], c = [], k) => [...c, ...a.filter(x => !c.some(y => y[k] === x[k]))], split = k => [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)];
+function blend(kind, l, r, b) {                                           // l from this device onto r from the account; b is what both started from
+  if (!r) return l; const n = { ...r }; for (const f in l) if (!same(l[f], b?.[f])) n[f] = l[f];
+  if (kind === 'days' && (l.done || r.done)) n.done = join(r.done, l.done, 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(r.list, l.list, 'id'); return n;
+}
+let minding = false, kept = null, kt;
+function keep() { if (mode === 'db' && minding) kept = ls.set(CP, { app: 'nutshell', v: 1, saved: today(), ...S, pend: [...new Set([...dirty, ...busy])] }); }
+const keepSoon = () => { clearTimeout(kt); kt = setTimeout(keep, 250); };
+function merge() {                                                        // bring in what was added while the account was out of reach
+  const o = ls.get(LS), b = ls.get(LS + '-base') || {}; if (!o) return;
+  for (const kind of KINDS) for (const id of new Set([...Object.keys(o[kind] || {}), ...Object.keys(b[kind] || {})])) { const l = o[kind]?.[id], was = b[kind]?.[id], r = S[kind][id];
+    if (same(l, was)) continue; if (!l) { if (r && same(r, was)) put(kind, id, null); continue; } put(kind, id, !r || same(r, was) ? l : blend(kind, l, r, was)); }
+  ls.set(LS, null); ls.set(LS + '-base', null); render();
+}
+function mend() {                                                         // compare the copy on this device with the account before writing over it
+  const c = ls.get(CP); if (c?.app !== 'nutshell') { minding = true; return keep(); }
+  for (const k of c.pend || []) { const [kind, id] = split(k), l = c[kind]?.[id], r = S[kind]?.[id]; if (S[kind] && !same(l, r)) put(kind, id, l ? blend(kind, l, r) : null); }
+  const has = o => KINDS.some(k => Object.keys(o[k] || {}).length), lost = Object.keys(c.days || {}).filter(k => !S.days[k]).length;
+  if (lost > 1 || !has(S) && has(c)) return bar('This device still has things your account doesn’t.', ['Bring them back', 'mendYes'], ['Leave them', 'mendNo']);
+  minding = true; keep(); render();
 }
 function ready() { open = true; $('main').inert = false; [...dirty].forEach(flush); render(); }
 
@@ -242,7 +267,7 @@ const V = {
     <details id="all"><summary>Everything for the room</summary><div class="shop">${[...ART.items].sort((x, y) => x.cost - y.cost).map(i => { const o = m.owned.includes(i.id); return `<div><img class="${o || p >= i.cost ? '' : 'off'}" src="${ART.url(i.id)}" alt=""><b>${i.name}</b>${b('buy', i.id, o ? 'It’s home' : `${ART.nut}${i.cost}`, 'small', o || p < i.cost ? 'disabled' : '')}</div>`; }).join('')}</div></details>
     <details id="wk"><summary>What I did this week</summary>${[...Array(7)].map((_, i) => add(T0(), -i)).filter(k => whole(k).length).map(k => `<p><b>${cap(nice(k))}</b><br>${whole(k).map(y => esc(y.title)).join(', ')}</p>`).join('') || '<p class="mut">Finished things land here, for days when it feels like you did nothing.</p>'}</details>
     <details id="lk2"><summary>App colours</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div></details>
-    <details id="bk"><summary>Backup</summary><p>Everything you’ve saved, as a copy that’s only yours. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last one: ' + nice(m.bk) : 'No backup yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
+    <details id="bk"><summary>Backup</summary>${mode === 'db' ? `<p>${kept === false ? 'Everything is saved in your Claude account. This browser doesn’t let me keep a second copy here.' : 'Everything is saved in your Claude account, and copied to this device by itself.'}</p>` : ''}<p>A backup file is your own extra copy, for a new phone or if you ever delete the app. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last file: ' + nice(m.bk) : 'No file yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
       <details id="bk2"><summary>Bring a backup back</summary><p class="mut">This adds what’s missing. What you have now stays as it is.</p><label class="file">Choose the file<input type="file" id="bkf" accept=".json,application/json"></label><form data-f="back"><textarea name="v" class="field" rows="2" aria-label="Or paste the text" placeholder="Or paste the text here"></textarea><button class="sec">Bring it back</button></form></details></details>
     <details id="nm"><summary>My squirrel’s name</summary>${field('name', 'Name', 'Save', `value="${esc(m.name)}"`)}</details>`; },
 };
@@ -303,7 +328,7 @@ const two = v => v.split('|'), move = (id, date, msg) => act(msg, [['tasks', id]
 const setSub = v => { sub = v; cache.main = null; render(); scrollTo(0, 0); };
 const drop = (kind, id, msg) => { const was = cfg(kind).list || (kind === 'hobbies' ? HOB : []); setCfg(kind, { list: was.filter(x => x.id !== id) }); render(); toast(msg, () => { setCfg(kind, { list: was }); render(); }); };
 const A = {
-  retry: () => [...dirty].forEach(flush), undo: () => { undoFn?.(); $('toast').hidden = true; }, close: () => $('tdlg').close(),
+  retry: () => [...dirty].forEach(flush), mendYes: () => { const c = ls.get(CP); bar(); minding = true; unpack(JSON.stringify(c)); }, mendNo: () => { bar(); minding = true; keep(); }, undo: () => { undoFn?.(); $('toast').hidden = true; }, close: () => $('tdlg').close(),
   day: v => { dayk = v; render(); }, done: v => { const [id, k] = two(v); if (view === 'thing') { const to = up(); finish(id, k); go(to); } else finish(id, k); }, edit: v => form(...two(v)),
   when: v => { $('tdate').value = v; if (!v) $('ttime').value = ''; chips(); }, notime: () => { $('ttime').value = ''; chips(); },
   undone: v => { const [k, t] = two(v), x = day(k).done.find(y => String(y.t) === t); act('Back on the list.', [['days', k], ['tasks', x.id]], () => { setDay(k, { done: day(k).done.filter(y => y !== x) }); if (x.task && !S.tasks[x.id]) put('tasks', x.id, x.task); }); },
@@ -344,11 +369,11 @@ const pack = () => JSON.stringify({ app: 'nutshell', v: 1, saved: T0(), ...S }, 
 function unpack(text) {
   let o; try { o = JSON.parse(text); } catch { } if (o?.app !== 'nutshell') return toast('That doesn’t look like a Nutshell backup.');
   const gone = new Set(Object.values(S.days).flatMap(d => (d.done || []).filter(x => !x.s).map(x => x.id)));   // finished since then, so it stays finished
-  const was = copyOf(S), keys = [], join = (a = [], c = [], k) => [...c, ...a.filter(x => !c.some(y => y[k] === x[k]))];
+  const was = copyOf(S), keys = [];
   for (const kind of KINDS) for (const [id, l] of Object.entries(o[kind] || {})) { if (!/^[\w-]{1,80}$/.test(id) || id === '__proto__' || !l || typeof l !== 'object') continue; const r = S[kind][id]; let n = l; if (kind === 'tasks' && !l.rep && gone.has(id)) continue;
     if (r) { if (kind === 'tasks') continue; n = { ...l, ...r }; if (kind === 'days' && (l.done || r.done)) n.done = join(l.done, r.done, 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(l.list, r.list, 'id'); if (id === 'den') n.owned = [...new Set([...(r.owned || []), ...(l.owned || [])])]; }
     if (r && JSON.stringify(Object.entries(n).sort()) === JSON.stringify(Object.entries(r).sort())) continue; S[kind][id] = n; keys.push(kind + '/' + id); }
-  const save = async () => { keys.forEach(k => dirty.add(k)); for (const k of keys) await flush(k); };       // one after the other, so a big backup isn't refused
+  const save = async () => { keys.forEach(k => dirty.add(k)); keep(); for (const k of keys) await flush(k); };       // one after the other, so a big backup isn't refused
   save(); render(); if (!keys.length) return toast('Nothing was missing. It’s all here already.');
   toast('It’s all back.', () => { for (const k of keys) { const [kind, id] = k.split('/'); was[kind][id] ? S[kind][id] = was[kind][id] : delete S[kind][id]; } save(); render(); });
 }
