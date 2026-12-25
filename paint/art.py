@@ -29,11 +29,7 @@ def earpath(cx, cy, k, q, dx=0, dy=0): return lambda v: (lambda u: f'M{u[0][0]} 
 def hairs(s, ds, col='#8a3f20', w=1): s.lines(ds, w, col=col, a=.75)
 def tail(s, d, shade, glow, strokes, split):
     f = fluffy(d, split); m = s.fill(f, FUR, 1.9, k=1.12); s.wash(shade, FURD, k=.7, clip=m, soft=2.5); s.tint(glow, '#ffd9a8', .5, 5, clip=m); hairs(s, strokes, w=1.1)
-def sit(s, lids):
-    tail(s, TAIL, 'M40-6C90 6 122-14 120-40 128-66 112-84 112-106 92-92 100-70 96-50 88-24 62-14 40-6Z', 'M78-60C92-90 78-118 84-150 92-176 122-184 140-160 148-140 140-122 130-120 132-140 116-156 104-140 96-120 106-90 100-64 94-44 82-44 78-60Z',
-         ['M52-20q20 0 32-12', 'M70-30q16-6 22-22', 'M88-50q8-14 4-30', 'M82-70q4-16-2-32', 'M96-84q-4-14-2-26', 'M78-112q-4-18 2-34', 'M94-122q-2-18 8-30', 'M84-158q8-16 24-20', 'M108-162q12-8 24-2', 'M118-150q12 0 16 12', 'M136-164q10 8 10 22', 'M104-30q8-8 10-20', 'M126-124q8 2 12-4'], .62)
-    m = s.fill(BODY, FUR, 1.9); s.wash('M26-108C56-88 60-50 52-26 46-8 26-2 4-4 36-20 42-70 26-108Z', FURD, k=.6, clip=m, soft=1.6)
-    b = s.base('M0-80C22-80 35-60 34-38 33-14 20-4 0-4S-33-14-34-38C-35-60-22-80 0-80Z'); s.wash('M0-78C20-78 32-60 32-38 31-15 18-6 0-6S-31-15-32-38C-32-60-20-78 0-78Z', '#f9e6c8', k=.7, edge=.25); s.wash('M8-70C30-60 34-20 8-6 22-24 22-50 8-70Z', '#dba97a', k=.5, clip=b, soft=2)
+def face(s, lids):
     for q in (1, -1): ear(s, earpath(0, -126, 1, q))
     for q in (-1, 1): s.fill(f'M{q*48}-120Q{q*60}-113 {q*70}-112 {q*65}-105 {q*61}-103 {q*66}-101 {q*68}-98 {q*61}-91 {q*54}-90L{q*40}-88Z', FUR, 1.5)
     m = s.fill(HEAD, FUR, 2); s.wash('M34-162C62-146 66-112 48-94 36-82 18-80 4-80 40-96 46-134 34-162Z', FURD, k=.5, clip=m, soft=1.8)
@@ -52,6 +48,12 @@ def sit(s, lids):
     s.fill('M-5-95Q0-93 5-95L4.500-87Q2.500-85.500 .3-87-2-85.500-4.500-87Z', '#fffaf0', 1, k=.15); s.line('M0-94v6', .7, light=False)
     s.fill('M-7.500-112Q0-116 7.500-112 6-103 0-102.500-6-103-7.500-112Z', '#cf5a68', 1.2, k=1.1); s.line('M0-102q0 5-1 7M-11-95q6 5 11 0 5 5 11 0', 1.5, light=False)
     s.lines(['M-46-99Q-62-103-78-103', 'M-46-94Q-62-93-76-88', 'M46-99Q62-103 78-103', 'M46-94Q62-93 76-88'], .8, a=.7)
+def sit(s, lids):
+    tail(s, TAIL, 'M40-6C90 6 122-14 120-40 128-66 112-84 112-106 92-92 100-70 96-50 88-24 62-14 40-6Z', 'M78-60C92-90 78-118 84-150 92-176 122-184 140-160 148-140 140-122 130-120 132-140 116-156 104-140 96-120 106-90 100-64 94-44 82-44 78-60Z',
+         ['M52-20q20 0 32-12', 'M70-30q16-6 22-22', 'M88-50q8-14 4-30', 'M82-70q4-16-2-32', 'M96-84q-4-14-2-26', 'M78-112q-4-18 2-34', 'M94-122q-2-18 8-30', 'M84-158q8-16 24-20', 'M108-162q12-8 24-2', 'M118-150q12 0 16 12', 'M136-164q10 8 10 22', 'M104-30q8-8 10-20', 'M126-124q8 2 12-4'], .62)
+    m = s.fill(BODY, FUR, 1.9); s.wash('M26-108C56-88 60-50 52-26 46-8 26-2 4-4 36-20 42-70 26-108Z', FURD, k=.6, clip=m, soft=1.6)
+    b = s.base('M0-80C22-80 35-60 34-38 33-14 20-4 0-4S-33-14-34-38C-35-60-22-80 0-80Z'); s.wash('M0-78C20-78 32-60 32-38 31-15 18-6 0-6S-31-15-32-38C-32-60-20-78 0-78Z', '#f9e6c8', k=.7, edge=.25); s.wash('M8-70C30-60 34-20 8-6 22-24 22-50 8-70Z', '#dba97a', k=.5, clip=b, soft=2)
+    face(s, lids)
     s.fill('M-17-58H17C20-46 12-35 0-33-12-35-20-46-17-58Z', '#c07a3f', 1.5, k=1.1); s.fill('M-20-55C-20-68-10-72 0-72S20-68 20-55C12-51-12-51-20-55Z', '#80502f', 1.5, k=1.1); s.lines(['M-10-66l5 9', 'M-2-69l5 11', 'M8-67l4 8', 'M0-72q1-5 4-7'], 1); s.wash('M4-56C14-52 16-42 6-35 12-42 10-50 4-56Z', '#8a4a22', k=.6, soft=.6)
     for q in (-1, 1):
         s.fill(f'M{q*49}-74C{q*46}-52 {q*30}-42 {q*15}-44 {q*7}-46 {q*8}-57 {q*16}-57 {q*28}-57 {q*32}-64 {q*33}-76Z', FUR, 0, k=1.02, edge=.25); s.line(f'M{q*49}-70C{q*45}-52 {q*30}-42 {q*15}-44 {q*7}-46 {q*8}-57 {q*16}-57 {q*25}-57 {q*30}-62 {q*32}-68', 1.8, light=False); s.lines([f'M{q*10}-54l{q*4} 1', f'M{q*10}-49l{q*4} 1'], 1)
@@ -241,11 +243,16 @@ def i_beauty(s):
     s.fill('M27 7H38L40 30H25Z', '#5b3f4c', 1.6, k=1.1); m = s.fill('M19 32Q32 25 45 32L47 52Q46 57 41 57H23Q18 57 17 52Z', '#e8708a', 1.8, k=1.05); s.wash('M39 29L45 32 47 52Q46 57 41 57H30Q42 48 39 29Z', '#a5304f', k=.6, clip=m, soft=2); s.line('M23 37l-1 12', 2.6, col='#fff4ee', a=.8, light=False); s.lines(['M30 11l-1 15', 'M35 11l1 15'], .9, col='#c9a3b0')
 
 PET, NEST = (-112, -242, 288, 272), (244, 318, 324, 134)
+from woods import WOODS, run
 JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-drowsy': (PET, 2, lambda s: sit(s, 1)), 'squirrel-sleep': (PET, 2, curl), 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg),
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
+  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, face, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS,
   'lights': ((0, 16, 800, 96), 2, lights), 'tea': ((536, 264, 164, 140), 2, tea), 'fern': ((4, 236, 176, 168), 2, fern), 'rug': ((148, 358, 504, 86), 1.6, rug), 'quilt': ((264, 340, 272, 110), 2, quilt), 'shelf': ((562, 134, 210, 104), 2, shelf), 'lamp': ((590, 200, 264, 256), 2, lamp), 'record': ((158, 252, 118, 140), 2, record), 'moon': ((240, 0, 124, 158), 2, moon), 'snail': ((524, 358, 120, 80), 2, snail), 'nut': ((0, 0, 32, 32), 4, nut),
   **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, home=i_home, people=i_people, beauty=i_beauty).items()}}
-def job(n): box, S, f = JOBS[n]; s = Sheet(box, S, n); s.k = .11 if n == 'bg' else .14 if n[:3] in ('sky', 'hil') else .2; f(s); s.save(f'{OUT}/{n}.webp', 66 if n == 'bg' else 80); return n
+def job(n):
+    box, S, f = JOBS[n]; s = Sheet(box, S, n); big = n == 'bg' or n[:5] == 'woods'; s.k = .11 if big else .14 if n[:3] in ('sky', 'hil') else .2; f(s)
+    if n[:5] == 'woods': s.c, s.a, s.gr = (np.concatenate([x, x[:, ::-1]], 1) for x in (s.c, s.a, s.gr))      # followed by its own mirror image, so it can scroll forever
+    s.save(f'{OUT}/{n}.webp', 66 if big else 80); return n
 if __name__ == '__main__':
     names = sys.argv[1:] or list(JOBS)
     with Pool(4) as p:
