@@ -1,1 +1,42 @@
-# nutshell-health-tracker
+# Squirrel den 🐿️
+
+A calm, cozy day companion with a watercolour squirrel. Six small tiles, one fact each, and every screen does one job.
+
+- **Today** – this week's things, with repeats and small steps
+- **How I am** – one question at a time, plus a two-week look back
+- **Tonight** – one small care thing each evening, as often as you choose
+- **Studying** and **Hobbies** – a daily goal, and a smaller reward for just starting
+- **Later** – things kept safe until there's energy
+- **Supplements** and the **Happy jar** – what's due now, and good ideas for low days
+
+Finished things earn hazelnuts, which furnish the squirrel's room.
+
+## Try it on a computer
+
+```
+npm start
+```
+
+Then open http://localhost:8000. Run this way, it saves only in that browser. The version on claude.ai saves to your Claude account.
+
+## Change it with Claude Code
+
+Open this folder in Claude Code and say what you'd like in plain words. `CLAUDE.md` tells it how the app works and what to leave alone.
+
+## Check it
+
+```
+npm install
+npx playwright install chromium
+npm test
+```
+
+## Paint something new
+
+```
+pip install -r requirements.txt
+python3 paint/art.py            # everything
+python3 paint/art.py i-jar tea  # only these
+```
+
+The first mascot, a dormouse, is resting in `archive/dormouse`.

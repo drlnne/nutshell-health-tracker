@@ -1,0 +1,8 @@
+{
+  "name": "squirrel-den",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A calm, cozy day companion with a watercolour squirrel",
+  "scripts": { "start": "python3 -m http.server 8000", "test": "node tests/all.js" },
+  "devDependencies": { "playwright": "*" }
+}
