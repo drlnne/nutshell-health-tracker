@@ -15,7 +15,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 - Always keep the room illustration, and the slightly grainy watercolour style.
 - The room follows the clock only (dawn, day, dusk, night). The interface colours are a separate choice under The room > App colours: dark (default), light, or same as the phone.
 - Kind words, never guilt. A smaller reward for doing a bit, the full one for the goal. Hazelnuts are never taken away.
-- The happy jar never costs or earns anything.
+- Tasks can be marked easy, medium, hard or draining. Heavier ones earn more hazelnuts (3 to 6) and cost hearts (1 to 4 of 10). The happy jar gives 3 hearts back, never hazelnuts. Every day starts with 10. At zero nothing is lost or blocked: the squirrel curls up and rests. Hearts only show once something is marked.
 - Left out on purpose: meal tracking, water tracking, exam countdowns.
 - Agree on bigger redesigns first, with a clickable draft.
 - Works from 360px wide, in light and dark, with 44px tap targets and an Undo for changes.
@@ -24,8 +24,8 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 Everything is saved twice: in the account, and as a copy on the device (`dormouse-den-copy`, written by `keep`). On opening, `mend` sends what never reached the account and offers to bring back what the account has lost. Without a connection the app carries on from the copy, and `merge` moves the changes over next time.
 
 Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact database under `data/users/<id>/lists/...`; elsewhere in localStorage under `dormouse-den` (the old name, on purpose).
-- `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner)
-- `days` (by date, a day ends at 4 am): done, skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy
+- `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner), e (1 to 4, how heavy)
+- `days` (by date, a day ends at 4 am): done, up (jar ideas that gave hearts), skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy
 - `meta`: den (name, owned, look, bk = day of the last backup), care, supp, hobbies, study, joys
 - How often (care and supplements): `n` = every n days from `from`, or `days` = weekdays, or neither = every day. Older saves may have `every: 2`.
 

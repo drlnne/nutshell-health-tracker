@@ -9,7 +9,7 @@ Your day in a nutshell: a calm, cozy companion with a watercolour squirrel calle
 - **Later** – things kept safe until there's energy
 - **Supplements** and the **Happy jar** – what's due now, and good ideas for low days
 
-Finished things earn hazelnuts, which furnish the squirrel's room.
+Finished things earn hazelnuts, which furnish the squirrel's room. Heavy things earn more, but cost hearts, and the happy jar gives hearts back.
 
 ## Put it on a phone
 

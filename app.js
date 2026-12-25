@@ -64,7 +64,7 @@ const canon = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Ar
 const join = (a = [], c = [], k) => [...c, ...a.filter(x => !c.some(y => y[k] === x[k]))], split = k => [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)];
 function blend(kind, l, r, b) {                                           // l from this device onto r from the account; b is what both started from
   if (!r) return l; const n = { ...r }; for (const f in l) if (!same(l[f], b?.[f])) n[f] = l[f];
-  if (kind === 'days' && (l.done || r.done)) n.done = join(r.done, l.done, 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(r.list, l.list, 'id'); return n;
+  if (kind === 'days') for (const f of ['done', 'up']) if (l[f] || r[f]) n[f] = join(r[f], l[f], 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(r.list, l.list, 'id'); return n;
 }
 let minding = false, kept = null, kt;
 function keep() { if (mode === 'db' && minding) kept = ls.set(CP, { app: 'nutshell', v: 1, saved: today(), ...S, pend: [...new Set([...dirty, ...busy])] }); }
@@ -87,6 +87,7 @@ function ready() { open = true; $('main').inert = false; [...dirty].forEach(flus
 /* ---------- model ----------
    task: { title, date '' = no day yet, time, prep, rep, steps: [{t, d: day it was ticked}], at }
    day also holds the check-in: slp (minutes slept), score (sleep score from a watch or band), rested, energy, mood, stress, moved, light, meds, period, sym[], note
+   task also: e 1-4 = how heavy, copied to done when finished; day also: up [{ id, t }] = hearts from the jar
    day also: hob { id: { n, g } }, study 1|3, supp [ids], joy id, q [questions skipped today], pe true = period ended
    meta: den, care { list }, supp { list }, hobbies { list }, study { list, cur }, joys { list, no }
    day:  { done: [{ id, t, title, time, task } | { id, t, title, s: 1 }], skip: [task ids] }          */
@@ -97,8 +98,12 @@ const whole = k => (day(k).done || []).filter(x => !x.s);
 // meals is no longer asked for, but a day that has it still counts, so nobody loses hazelnuts
 const CHECK = ['slp', 'score', 'bed', 'wake', 'rested', 'energy', 'mood', 'stress', 'meals', 'moved', 'light', 'meds', 'period', 'note'], checked = d => CHECK.some(f => d[f] != null && d[f] !== '') || !!d.sym?.length;
 // doing anything at all on a hobby earns 1, reaching the goal earns 3; studying and supplements add their own
+// how heavy a task is, if it's marked: heavier ones earn more hazelnuts and cost that many hearts. A day starts with 10, the happy jar gives 3 back.
+const HEFT = { 1: 'Easy', 2: 'Medium', 3: 'Hard', 4: 'Draining' }, cost = d => (d.done || []).reduce((n, x) => n + (!x.s && x.e || 0), 0);
+const hearts = (d = day(today())) => [...(d.done || []).filter(x => x.e && !x.s).map(x => [x.t, -x.e]), ...(d.up || []).map(x => [x.t, 3])].sort((a, b) => a[0] - b[0]).reduce((h, x) => Math.max(0, Math.min(10, h + x[1])), 10);
+const weighs = () => list().some(t => t.e) || cost(day(today())) > 0, worn = () => weighs() && hearts() < 4, nHearts = n => n + '\u00a0' + (n === 1 ? 'heart' : 'hearts');
 const prize = (n, g) => n >= g ? 3 : n > 0 ? 1 : 0;
-const earned = () => Object.values(S.days).reduce((a, d) => a + (checked(d) ? 3 : 0) + (d.done || []).reduce((n, x) => n + (x.s ? 1 : 3), 0) + Object.values(d.hob || {}).reduce((n, h) => n + prize(h.n, h.g), 0) + (+d.study || 0) + (d.supp?.length ? 1 : 0), 0);
+const earned = () => Object.values(S.days).reduce((a, d) => a + (checked(d) ? 3 : 0) + (d.done || []).reduce((n, x) => n + (x.s ? 1 : x.e ? 2 + x.e : 3), 0) + Object.values(d.hob || {}).reduce((n, h) => n + prize(h.n, h.g), 0) + (+d.study || 0) + (d.supp?.length ? 1 : 0), 0);
 const purse = () => earned() - ART.items.filter(i => M().owned.includes(i.id)).reduce((a, i) => a + i.cost, 0);
 const list = () => Object.entries(S.tasks).map(([id, t]) => ({ id, ...t }));
 function occurs(t, k) {
@@ -183,12 +188,12 @@ const pic = n => `<img src="img/i-${n}.webp" alt="">`, meter = p => `<div class=
 const tile = (go, icon, label, fact, viz = '', on) => `<a class="tile ${on ? 'on' : ''}" href="#${go}">${pic(icon)}<span>${label}</span><b>${esc(fact)}</b>${viz}</a>`;
 const b = (a, v, t, c = 'quiet', x = '') => btn(a, v, t, c, x), nutN = n => `<span class="nn">${ART.nut}${n}</span>`;
 const field = (f, ph, go, x = '') => `<form class="add" data-f="${f}"><input name="v" class="field" maxlength="120" autocomplete="off" placeholder="${ph}" aria-label="${ph}" required ${x}><button class="pri">${go}</button></form>`;
-function thingRow(t, k) { const nx = nextStep(t, k), em = t.time || (t.was ? 'from ' + (gap(t.was, T0()) < 7 ? fmt(t.was, { weekday: 'short' }) : fmt(t.was, { day: 'numeric', month: 'short' })) : '');
-  return `<li class="thing"><button type="button" class="ck" id="k-${esc(t.id)}" data-a="done" data-v="${esc(t.id)}|${k}" aria-label="Done: ${esc(t.title)}"></button><a href="#thing-${esc(t.id)}~${k}"><span>${esc(t.title)}${nx ? `<small>${esc(nx.t)}</small>` : ''}</span>${em ? `<em>${em}</em>` : ''}</a></li>`; }
+function thingRow(t, k) { const nx = nextStep(t, k), sm = [HEFT[t.e], nx?.t].filter(Boolean).join(', '), em = t.time || (t.was ? 'from ' + (gap(t.was, T0()) < 7 ? fmt(t.was, { weekday: 'short' }) : fmt(t.was, { day: 'numeric', month: 'short' })) : '');
+  return `<li class="thing"><button type="button" class="ck" id="k-${esc(t.id)}" data-a="done" data-v="${esc(t.id)}|${k}" aria-label="Done: ${esc(t.title)}"></button><a href="#thing-${esc(t.id)}~${k}"><span>${esc(t.title)}${sm ? `<small>${esc(sm)}</small>` : ''}</span>${em ? `<em>${em}</em>` : ''}</a></li>`; }
 const doneRow = (x, k) => `<li class="thing d"><button type="button" class="ck" id="u-${+x.t}" data-a="undone" data-v="${k}|${+x.t}" aria-label="Not done after all: ${esc(x.title)}"></button><s>${esc(x.title)}</s></li>`;
 
 /* ---------- what the squirrel says, and which one thing matters now ---------- */
-function lead() { const d = day(T0()), m = moment(), n = left(); if (!open) return ''; if (low(d) && joys().length && !d.joy) return 'jar'; if (m === 'morning') return pending().length ? 'me' : n ? 'today' : ''; if (m === 'afternoon') return n ? 'today' : pending().length ? 'me' : ''; return tonight(T0()) && !anyCare(T0()) ? 'care' : pending().length ? 'me' : ''; }
+function lead() { const d = day(T0()), m = moment(), n = left(); if (!open) return ''; if (joys().length && (low(d) && !d.joy || worn())) return 'jar'; if (m === 'morning') return pending().length ? 'me' : n ? 'today' : ''; if (m === 'afternoon') return n ? 'today' : pending().length ? 'me' : ''; return tonight(T0()) && !anyCare(T0()) ? 'care' : pending().length ? 'me' : ''; }
 function say() {
   if (!open) return esc(M().name) + ' is waking up…';
   const now = new Date(), h = now.getHours(), T = T0(), d = day(T), u = upcoming()[0], tot = u ? (u.when - now) / 6e4 : 1e4, n = left(), late = h >= 23 || h < 4;
@@ -196,6 +201,7 @@ function say() {
     return `${ttl} ${w}at ${esc(u.time)}. ${free >= 1 ? `You have ${hm(free)}${u.prep ? ' before you get ready' : ''}.` : u.prep ? 'Time to get ready.' : 'It’s starting.'}${free < 180 ? `<div class="left" role="img" aria-label="${hm(free)} left"><i style="width:${Math.round(free / 1.8)}%"></i></div>` : ''}`; }
   if (low(d) && joys().length && !d.joy) return 'Rough one? There’s something nice in your jar.';
   if (late) return 'It’s late. Everything is written down, so your head can rest.';
+  if (worn()) return `${esc(M().name)} is running low. ${joys().length ? 'Something nice from the jar?' : 'What’s left can wait.'}`;
   const c = tonight(T) && !anyCare(T), m = moment();
   if (m === 'evening') return c ? (n ? 'The rest can wait. Just one small thing tonight.' : 'Just one small thing tonight.') : 'You did enough today. Your head can rest now.';
   if (!n) return whole(T).length ? 'All done for today.' : 'Nothing planned today. That’s allowed.';
@@ -215,12 +221,13 @@ const V = {
     ${hl ? tile('hobby', hl.pic, esc(hl.t), hobN(hl.id) >= d.hob[hl.id].g ? count(hobN(hl.id), hl.unit) : `${hobN(hl.id)} of ${count(d.hob[hl.id].g, hl.unit)}`, meter(hobN(hl.id) / d.hob[hl.id].g * 100)) : tile('hobby', 'hobby', 'Hobbies', hw ? `${hw} this week` : 'No rush')}
     ${tile('later', 'later', 'Later', some ? `${some} kept safe` : 'Empty')}</div>
     ${!supps().length ? `<div class="supp">${pic('supp')}<a href="#supp"><b>Add my supplements</b></a></div>` : ds.length ? `<div class="supp">${pic('supp')}<a href="#supp"><span>Supplements</span><b>${esc(ds.map(s => s.t).join(', '))}</b></a><button type="button" class="ck" data-a="takeAll" data-v="1" id="b-takeAll-1" aria-label="I took them"></button></div>` : `<div class="supp">${pic('supp')}<a href="#supp"><span>Supplements</span><b>${nxs ? 'Next: ' + SLOT[nxs.w][0].toLowerCase() : d.supp?.length ? 'All taken today' : 'None today'}</b></a></div>`}${stale() ? `<div class="supp">${pic('later')}<a href="#den-backup"><span>Once a month</span><b>Save a backup</b></a></div>` : ''}`; },
-  today() { const T = T0(), k = dayk && dayk > T ? dayk : T, L = [...(k === T ? before() : []), ...items(k)].sort((x, y) => !!y.time - !!x.time || byTime(x, y)), dn = whole(k);
+  today() { const T = T0(), k = dayk && dayk > T ? dayk : T, L = [...(k === T ? before() : []), ...items(k)].sort((x, y) => !!y.time - !!x.time || byTime(x, y)), dn = whole(k), weigh = L.reduce((n, t) => n + (t.e || 0), 0);
     return `<div class="days">${[...Array(7)].map((_, i) => { const x = add(T, i); return `<button type="button" id="d-${x}" data-a="day" data-v="${x}" aria-pressed="${x === k}" aria-label="${fmt(x, { weekday: 'long', day: 'numeric', month: 'long' })}">${fmt(x, { weekday: 'short' })}<b>${D(x).getDate()}</b></button>`; }).join('')}</div>
-    ${L.length || dn.length ? `<ul>${L.map(t => thingRow(t, k)).join('')}${dn.map(x => doneRow(x, k)).join('')}</ul>` : `<div class="one"><h2>${k === T ? 'Nothing for today' : 'A free day'}</h2><p class="mut">It can stay that way.</p></div>`}`; },
+    ${k === T && weigh > hearts() ? `<p class="mut mid">This list costs ${nHearts(weigh)} and ${esc(M().name)} has ${hearts()}. What could wait?</p>` : ''}${L.length || dn.length ? `<ul>${L.map(t => thingRow(t, k)).join('')}${dn.map(x => doneRow(x, k)).join('')}</ul>` : `<div class="one"><h2>${k === T ? 'Nothing for today' : 'A free day'}</h2><p class="mut">It can stay that way.</p></div>`}`; },
   thing(a) { const [id, k] = a.split('~'), t = S.tasks[id]; if (!t) return ''; const T = T0(), st = t.steps || [], meta = [t.date ? cap(t.rep ? REP[t.rep] : nice(t.date)) : 'No day yet', t.time && 'at ' + t.time].filter(Boolean).join(', '), v = esc(id) + '|' + (k || T);
     return `<div class="one"><h2>${esc(t.title)}</h2><p class="mut">${esc(meta)}</p>${st.length ? `<ul class="steps">${st.map((s, i) => { const y = stepOn(t, s, k || T); return `<li><button type="button" class="step1 ${y ? 'd' : ''}" id="s-${i}" data-a="stepI" data-v="${v}|${i}" aria-pressed="${y}"><i class="ck"></i>${esc(s.t)}</button></li>`; }).join('')}</ul>` : ''}
-    <button type="button" class="pri" id="b-done" data-a="done" data-v="${v}">Done</button><div>${t.date !== T && !t.rep ? b('pull', v, 'Do it today') : ''}${t.rep ? b('skipNow', v, 'Skip it this once') : b('tomorrow', v, 'Move to tomorrow')}${b('edit', v, 'Edit')}</div></div>`; },
+    <button type="button" class="pri" id="b-done" data-a="done" data-v="${v}">Done</button><div>${t.date !== T && !t.rep ? b('pull', v, 'Do it today') : ''}${t.rep ? b('skipNow', v, 'Skip it this once') : b('tomorrow', v, 'Move to tomorrow')}${b('edit', v, 'Edit')}</div>
+    <p class="mut">How much does it take out of you?</p><div class="chips">${Object.entries(HEFT).map(([n, l]) => b('heft', id + '|' + n, l, '', `aria-pressed="${t.e === +n}"`)).join('')}</div><p class="mut sm">${t.e ? `Costs ${nHearts(t.e)}, earns ${2 + t.e} hazelnuts.` : 'Heavier things earn more hazelnuts, but cost hearts. Your happy jar gives hearts back.'}</p></div>`; },
   me() { const d = day(T0()), q = forced || pending()[0], Q = quiz(), i = Q.indexOf(q), five = (f, t, x, y) => `<h2>${t}</h2><div class="five">${[1, 2, 3, 4, 5].map(n => b('ans', f + ':' + n, n, '', `aria-pressed="${d[f] === n}"`)).join('')}</div><div class="ends"><span>${x}</span><span>${y}</span></div>`;
     if (!q) return `<div class="one">${pic('me')}<h2>Noted, thank you</h2>${low(d) && !d.joy ? `<p class="mut">That sounds heavy. You don’t have to fix it today.</p><a class="pri" href="#jar">Something nice from my jar</a>` : ''}
       <p class="mut">Your ${moment() === 'morning' ? 'sleep' : 'energy'} this week</p><div class="week">${[...Array(7)].map((_, j) => { const k = add(T0(), j - 6), am = moment() === 'morning', s = slept(day(k)), v = am ? Math.min(10, s / 60) * 7 : (+day(k).energy || 0) * 14; return `<span><i class="${j === 6 ? 'f' : ''}" style="height:${Math.round(v) || 4}px" title="${am ? s ? hm(s) : '' : day(k).energy || ''}"></i>${fmt(k, { weekday: 'narrow' })}</span>`; }).join('')}</div>${moment() === 'morning' && nights(7) ? `<p class="mut">On average: ${nights(7)}</p>` : ''}<div>${moment() !== 'morning' ? b('force', 'sleep', slept(d) || d.score ? 'Change last night’s sleep' : 'Add last night’s sleep') : ''}<a class="quiet" href="#look">Look back</a>${b('again', 1, 'Change an answer')}</div></div>`;
@@ -232,7 +239,7 @@ const V = {
   look() { const T = T0(), K = [...Array(14)].map((_, i) => add(T, i - 13)), k = K[hov]; if (!K.some(x => checked(day(x)))) return `<div class="one">${pic('me')}<h2>Nothing to look back on yet</h2><p class="mut">After a few check-ins, your two weeks show up here as one small colour map.</p></div>`;
     const E = Object.entries(S.days), cmp = (yes, no, f, txt) => { const a = E.filter(([x, d]) => d[f] && yes(d, x)).map(e => +e[1][f]), z = E.filter(([x, d]) => d[f] && no(d, x)).map(e => +e[1][f]); return a.length > 2 && z.length > 2 ? txt(avg(a).toFixed(1), avg(z).toFixed(1)) : ''; }, fun = d => Object.values(d.hob || {}).some(h => h.n);
     const sc = E.map(e => +e[1].score).filter(Boolean), mid = sc.length ? Math.round(avg(sc)) : 0, hi = d => d.score >= mid, lo = d => d.score && d.score < mid;
-    const L = [nights(14) && `On average: ${nights(14)}.`, cmp(hi, lo, 'rested', (x, z) => `How rested you feel after a sleep score of ${mid} or more: ${x}. After a lower one: ${z}.`), cmp(hi, lo, 'energy', (x, z) => `Energy after a sleep score of ${mid} or more: ${x}. After a lower one: ${z}.`), cmp(d => slept(d) >= 420, d => slept(d) && slept(d) < 420, 'energy', (x, z) => `Energy after 7 hours of sleep or more: ${x}. After less: ${z}.`), cmp(d => d.moved > 0, d => d.moved === 0, 'mood', (x, z) => `Mood on days you moved: ${x}. On days you didn’t: ${z}.`), cmp(fun, d => !fun(d), 'mood', (x, z) => `Mood on days with a hobby: ${x}. On days without: ${z}.`)].filter(Boolean);
+    const L = [nights(14) && `On average: ${nights(14)}.`, cmp(hi, lo, 'rested', (x, z) => `How rested you feel after a sleep score of ${mid} or more: ${x}. After a lower one: ${z}.`), cmp(hi, lo, 'energy', (x, z) => `Energy after a sleep score of ${mid} or more: ${x}. After a lower one: ${z}.`), cmp(d => slept(d) >= 420, d => slept(d) && slept(d) < 420, 'energy', (x, z) => `Energy after 7 hours of sleep or more: ${x}. After less: ${z}.`), cmp(d => cost(d) > 5, d => cost(d) < 6, 'energy', (x, z) => `Energy on days that cost 6 hearts or more: ${x}. On lighter days: ${z}.`), cmp(d => d.moved > 0, d => d.moved === 0, 'mood', (x, z) => `Mood on days you moved: ${x}. On days you didn’t: ${z}.`), cmp(fun, d => !fun(d), 'mood', (x, z) => `Mood on days with a hobby: ${x}. On days without: ${z}.`)].filter(Boolean);
     return `<div class="card"><p aria-live="polite"><b>${cap(nice(k))}:</b> ${esc(words(k) || 'nothing noted')}</p><div class="map">${ROWS.map(r => `<span>${r[0]}</span>${K.map((x, i) => { const v = r[1](day(x), x); return `<i data-a="hov" data-v="${i}" class="${i === hov ? 'on' : ''}" ${v == null ? '' : `style="--h:var(--${r[3] ? 'less' : 'more'});--v:${Math.round(18 + 82 * Math.max(0, Math.min(1, v)))}%"`}></i>`; }).join('')}`).join('')}<span></span>${K.map((x, i) => `<u>${(13 - i) % 3 ? '' : D(x).getDate()}</u>`).join('')}</div><p class="mut sm">Tap a day to read it. Pink is good, gold is draining, and stronger means more.</p></div>
     ${L.length ? `<div class="card"><b>What I’m noticing</b>${L.map(x => `<p>${x}</p>`).join('')}<p class="mut sm">Rest, energy and mood are out of 5. A hint, not proof.</p></div>` : ''}<p class="mid">${b('copy', 1, 'Copy my two weeks as text')}</p>`; },
   care() { const T = T0(), x = anyCare(T), c = tonight(T);
@@ -259,7 +266,7 @@ const V = {
     if (a === 'new') return add1;
     if (a === 'all') return J.length ? `<ul class="pad">${J.map(j => `<li class="thing"><span>${esc(j.t)}<small>${WHERE[j.e] || ''}</small></span>${b('joyDel', j.id, 'Remove', 'small')}</li>`).join('')}</ul><p class="mid pad"><a class="quiet" href="#jar-new">Add my own</a><a class="quiet" href="#jar-ideas">Give me ideas</a></p>` : add1;
     if (a === 'ideas' || !J.length) { const i = STARTERS.findIndex((x, i) => !no.includes(i) && !J.some(j => j.t === x[0])); return i < 0 ? `<div class="one">${pic('jar')}<h2>That’s all my ideas</h2><p class="mut">Yours are better anyway.</p><a class="pri" href="#jar-new">Add my own</a></div>` : `<div class="one">${pic('jar')}<p class="mut">${J.length ? `${J.length} in your jar` : 'Let’s fill it while you feel okay.'} Does this make you happy?</p><h2>${STARTERS[i][0]}</h2><button type="button" class="pri" id="b-keep" data-a="keep" data-v="${i}">Yes, keep it</button>${b('nope', i, 'Not really', 'sec')}<div><a class="quiet" href="#jar-new">Write my own</a>${J.length ? '<a class="quiet" href="#jar">Finished</a>' : ''}</div></div>`; }
-    if (sub === 'enjoy') return `<div class="one">${pic('jar')}<h2>Enjoy it</h2><p class="big1">${esc(J.find(j => j.id === d.joy)?.t || '')}</p><p class="mut">Nothing else matters for a little while.</p></div>`;
+    if (sub === 'enjoy' && d.joy) return `<div class="one">${pic('jar')}<h2>Enjoy it</h2><p class="big1">${esc(J.find(j => j.id === d.joy)?.t || '')}</p><p class="mut">Nothing else matters for a little while.</p></div>`;
     const f = jf ?? (d.energy && d.energy <= 2 && J.some(j => j.e === 'bed') ? 'bed' : ''), L = J.filter(j => !f || j.e === f); let j = L.find(x => x.id === jid); if (!j && L.length) { j = L[Math.random() * L.length | 0]; jid = j.id; }
     return `<div class="one">${pic('jar')}<div class="chips">${[['', 'Anywhere'], ...Object.entries(WHERE)].map(([v, t]) => b('jf', v, t, '', `aria-pressed="${f === v}"`)).join('')}</div>${j ? `<h2>${esc(j.t)}</h2><button type="button" class="pri" id="b-enjoy" data-a="enjoy" data-v="${esc(j.id)}">I’ll do this</button>${L.length > 1 ? b('another', f, 'Show me another', 'sec') : ''}` : '<h2>Nothing here yet</h2>'}<div><a class="quiet" href="#jar-new">Add an idea</a><a class="quiet" href="#jar-all">See them all</a></div></div>`; },
   den(a) { const m = M(), p = purse(), nx = [...ART.items].sort((x, y) => x.cost - y.cost).filter(i => !m.owned.includes(i.id)); const x = nx[0];
@@ -288,7 +295,8 @@ function render() {
   $('scene').hidden = !room; $('back').hidden = view === 'home'; $('foot').hidden = !['home', 'today', 'later'].includes(view); $('jarb').hidden = view !== 'home'; $('jarb').classList.toggle('on', view === 'home' && lead() === 'jar');
   paint('nuts', ART.nut + (open ? Math.max(0, p) : '')); $('nuts').setAttribute('aria-label', Math.max(0, p) + ' hazelnuts, open the room'); if (nutsWas != null && p > nutsWas) { $('nuts').classList.remove('pop'); void $('nuts').offsetWidth; $('nuts').classList.add('pop'); } if (open) nutsWas = p;
   $('title').textContent = view === 'home' ? fmt(T, { weekday: 'long', day: 'numeric', month: 'long' }) : view === 'hobby' && hobby(arg) ? hobby(arg).t : view === 'later' && CORNERS[arg] ? CORNERS[arg][0] : arg === 'soon' ? 'Further away' : TITLE[view];
-  if (room) paint('scene', ART.scene({ mood: !open || h >= 23 || h < 6 || h >= 21 && anyCare(T) ? 'sleep' : h < 10 ? 'drowsy' : 'awake', sky, month: new Date().getMonth(), owned: M().owned, label: `${esc(M().name)} the squirrel in a cosy pink room` }));
+  if (room) paint('scene', ART.scene({ mood: !open || h >= 23 || h < 6 || h >= 21 && anyCare(T) || weighs() && !hearts() ? 'sleep' : h < 10 || worn() ? 'drowsy' : 'awake', sky, month: new Date().getMonth(), owned: M().owned, label: `${esc(M().name)} the squirrel in a cosy pink room` }) + (open && weighs() ? `<div class="hp"><img src="img/i-me.webp" alt=""><div class="bar"><i style="width:${hearts() * 10}%"></i></div>${hearts()}</div>` : ''));
+  $('scene').setAttribute('aria-label', 'Open the squirrel’s room' + (open && weighs() ? `, ${hearts()} of 10 hearts left` : ''));
   paint('main', V[view](arg));
 }
 function route() { const was = view + arg; const [v, a] = parts(); if (view !== 'thing') last = view === 'home' ? '' : view + (arg ? '-' + arg : ''); view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); }
@@ -299,8 +307,8 @@ let undoFn, tt;
 function toast(t, undo) { clearTimeout(tt); undoFn = undo; $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" data-a="undo">Undo</button>' : '<span style="width:8px"></span>'}`; $('toast').hidden = false; tt = setTimeout(() => $('toast').hidden = true, 8000); }
 const copyOf = x => x ? JSON.parse(JSON.stringify(x)) : null;
 function act(text, touched, fn) {
-  const was = touched.map(([k, i]) => [k, i, copyOf(S[k][i])]), n0 = earned(); fn(); const n = earned() - n0;
-  toast(text + (n > 0 ? ` +${n}\u00a0${n === 1 ? 'hazelnut' : 'hazelnuts'}` : ''), () => { was.forEach(([k, i, v]) => put(k, i, v)); render(); }); render();
+  const was = touched.map(([k, i]) => [k, i, copyOf(S[k][i])]), n0 = earned(), h0 = hearts(); fn(); const n = earned() - n0, h = hearts() - h0;
+  toast([text, [n > 0 && `+${n}\u00a0${n === 1 ? 'hazelnut' : 'hazelnuts'}`, h && n >= 0 && weighs() && (h > 0 ? '+' : '−') + nHearts(Math.abs(h))].filter(Boolean).join(', ')].filter(Boolean).join(' '), () => { was.forEach(([k, i, v]) => put(k, i, v)); render(); }); render();
 }
 // "Physio 16:30", "16h30 physio", "Physio at 4pm" all become a title and a time
 function read(s) {
@@ -311,18 +319,18 @@ function read(s) {
 function newTask(o) { const id = uid(); put('tasks', id, { date: '', time: '', prep: 0, rep: '', steps: [], at: Date.now(), ...o, title: o.title.slice(0, 200) }); return id; }
 function finish(id, k) { const t = S.tasks[id]; if (!t) return; const T = today(), on = t.rep && k ? k : T;
   act(['Done!', 'Look at you.', 'That counts.', 'Off your mind.'][Math.random() * 4 | 0], [['tasks', id], ['days', on]], () => {
-    setDay(on, { done: [...(day(on).done || []), { id, t: Date.now(), title: t.title, time: t.time || '', ...(t.rep ? {} : { task: t }) }] }); if (!t.rep) put('tasks', id, null); }); }
+    setDay(on, { done: [...(day(on).done || []), { id, t: Date.now(), title: t.title, time: t.time || '', ...(t.e ? { e: t.e } : {}), ...(t.rep ? {} : { task: t }) }] }); if (!t.rep) put('tasks', id, null); }); }
 
 
 /* ---------- the one form ---------- */
 let eid = null, eday = '';
 const chips = () => { const T = today(), sat = add(monday(T), 5), v = $('tdate').value, c = [['Today', T], ['Tomorrow', add(T, 1)], ...(gap(T, sat) > 1 ? [['Saturday', sat]] : []), ['Next Monday', add(monday(T), 7)], ['Later', '']]; paint('when', c.map((x, i) => btn('when', x[1], x[0], '', `aria-pressed="${v === x[1]}"`)).join('')); $('lprep').hidden = !$('ttime').value; $('lk').hidden = !!$('tdate').value; };
-function form(id, k, o) { const t = S.tasks[id] || { title: '', date: k, time: '', prep: 0, rep: '', steps: [] }; eid = S.tasks[id] ? id : null; eday = k; const v = o || { ti: t.title, tdate: t.date || '', ttime: t.time || '', tprep: t.prep || 0, trep: t.rep || '', tsteps: (t.steps || []).map(s => s.t).join('\n'), tk: t.k || '' };
+function form(id, k, o) { const t = S.tasks[id] || { title: '', date: k, time: '', prep: 0, rep: '', steps: [] }; eid = S.tasks[id] ? id : null; eday = k; const v = o || { ti: t.title, tdate: t.date || '', ttime: t.time || '', tprep: t.prep || 0, trep: t.rep || '', tsteps: (t.steps || []).map(s => s.t).join('\n'), tk: t.k || '', tef: t.e || '' };
   for (const i in v) $(i).value = v[i]; $('tdh').textContent = eid ? 'Edit this thing' : 'Add something'; $('tdel').hidden = !eid; $('tskip').hidden = !(eid && t.rep && k); chips(); if (!$('tdlg').open) $('tdlg').showModal(); $(eid ? 'tdh' : 'ti').focus(); }
-const FI = ['ti', 'tdate', 'ttime', 'tprep', 'trep', 'tsteps', 'tk'];
+const FI = ['ti', 'tdate', 'ttime', 'tprep', 'trep', 'tsteps', 'tk', 'tef'];
 $('tform').onsubmit = e => { e.preventDefault(); const title = $('ti').value.trim(); if (!title) return; const old = S.tasks[eid]?.steps || [], time = $('ttime').value, rep = $('trep').value;
-  const o = { title, time, rep, date: $('tdate').value || (time || rep ? today() : ''), prep: time ? +$('tprep').value : 0, ...($('tk').value ? { k: $('tk').value } : {}), steps: $('tsteps').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30).map(x => ({ t: x, d: old.find(s => s.t === x)?.d || '' })) };
-  if (eid) { const { k, ...keep } = S.tasks[eid]; put('tasks', eid, { ...keep, ...o }); } else newTask(o); $('tdlg').close(); render(); };
+  const o = { title, time, rep, date: $('tdate').value || (time || rep ? today() : ''), prep: time ? +$('tprep').value : 0, ...($('tk').value ? { k: $('tk').value } : {}), ...($('tef').value ? { e: +$('tef').value } : {}), steps: $('tsteps').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30).map(x => ({ t: x, d: old.find(s => s.t === x)?.d || '' })) };
+  if (eid) { const { k, e, ...keep } = S.tasks[eid]; put('tasks', eid, { ...keep, ...o }); } else newTask(o); $('tdlg').close(); render(); };
 $('tform').addEventListener('input', chips); $('tform').addEventListener('change', chips);
 
 /* ---------- actions ---------- */
@@ -337,6 +345,7 @@ const A = {
   stepI: v => { const [id, k, i] = two(v), t = S.tasks[id], s = t.steps[i], T = T0(), on = stepOn(t, s, k); const flip = d => put('tasks', id, { ...t, steps: t.steps.map(x => x === s ? { ...x, d } : x) });
     if (on) return act('Not yet, then.', [['tasks', id], ['days', T]], () => { flip(''); const L = [...(day(T).done || [])], j = L.findLastIndex(x => x.s && x.id === id && x.title === s.t); if (j >= 0) { L.splice(j, 1); setDay(T, { done: L }); } });
     act('One step down.', [['tasks', id], ['days', T]], () => { flip(t.rep ? k : T); setDay(T, { done: [...(day(T).done || []), { id, t: Date.now(), title: s.t, s: 1 }] }); }); },
+  heft: v => { const [id, n] = two(v), { e, ...t } = S.tasks[id]; put('tasks', id, e === +n ? t : { ...t, e: +n }); render(); },
   tomorrow: v => { const to = up(); move(two(v)[0], add(T0(), 1), 'Moved to tomorrow. No harm done.'); go(to); }, pull: v => { const to = up(); move(two(v)[0], T0(), 'It’s on today.'); if (view === 'thing') go(to); },
   skipNow: v => { const [id, k] = two(v); act('Skipped this once.', [['days', k]], () => setDay(k, { skip: [...(day(k).skip || []), id] })); if (view === 'thing') go('today'); }, skip: () => { $('tdlg').close(); A.skipNow(eid + '|' + (eday || T0())); },
   tdel: () => { $('tdlg').close(); act('Gone.', [['tasks', eid]], () => put('tasks', eid, null)); },
@@ -358,7 +367,7 @@ const A = {
   minus: id => { const k = T0(), i = thingsLog.findLastIndex(l => l[0] === id && l[1] === k), n = i < 0 ? 1e9 : thingsLog.splice(i, 1)[0][2], o = day(k).hob[id], m = Math.max(0, o.n - n), hob = { ...day(k).hob, [id]: { ...o, n: m } }; if (!m) delete hob[id]; setDay(k, { hob }); $('toast').hidden = true; render(); }, hobbyDel: id => { drop('hobbies', id, 'Removed. What you did still counts.'); go('hobby'); },
   // the happy jar
   keep: i => { setCfg('joys', { list: [...joys(), { id: uid(), t: STARTERS[i][0], e: STARTERS[i][1] }] }); if (arg !== 'ideas') go('jar-ideas'); else render(); }, nope: i => { setCfg('joys', { no: [...(cfg('joys').no || []), +i] }); render(); }, jf: v => { jf = v; jid = null; render(); },
-  another: f => { const L = joys().filter(j => (!f || j.e === f) && j.id !== jid); jid = L[Math.random() * L.length | 0].id; render(); }, enjoy: id => { setDay(T0(), { joy: id }); setSub('enjoy'); }, joyDel: id => drop('joys', id, 'Taken out of the jar.'),
+  another: f => { const L = joys().filter(j => (!f || j.e === f) && j.id !== jid); jid = L[Math.random() * L.length | 0].id; render(); }, enjoy: id => { const k = T0(); act('Enjoy it.', [['days', k]], () => setDay(k, { joy: id, up: [...(day(k).up || []), { id, t: Date.now() }] })); setSub('enjoy'); }, joyDel: id => drop('joys', id, 'Taken out of the jar.'),
   backup: async () => { const f = { filename: `nutshell-${T0()}.json`, data: pack() };
     try { if (dl?.save) await dl.save(f); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: 'application/json' })); a.download = f.filename; a.click(); } setM({ bk: T0() }); render(); toast('Backup saved.'); }
     catch (e) { toast(e?.code === 'declined' ? 'No file saved.' : e?.code === 'rate_limited' ? 'One moment, then try again.' : 'Files can’t be saved from here. Open Nutshell in your browser, or copy it as text.'); } },
@@ -373,7 +382,7 @@ function unpack(text) {
   const gone = new Set(Object.values(S.days).flatMap(d => (d.done || []).filter(x => !x.s).map(x => x.id)));   // finished since then, so it stays finished
   const was = copyOf(S), keys = [];
   for (const kind of KINDS) for (const [id, l] of Object.entries(o[kind] || {})) { if (!/^[\w-]{1,80}$/.test(id) || id === '__proto__' || !l || typeof l !== 'object') continue; const r = S[kind][id]; let n = l; if (kind === 'tasks' && !l.rep && gone.has(id)) continue;
-    if (r) { if (kind === 'tasks') continue; n = { ...l, ...r }; if (kind === 'days' && (l.done || r.done)) n.done = join(l.done, r.done, 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(l.list, r.list, 'id'); if (id === 'den') n.owned = [...new Set([...(r.owned || []), ...(l.owned || [])])]; }
+    if (r) { if (kind === 'tasks') continue; n = { ...l, ...r }; if (kind === 'days') for (const f of ['done', 'up']) if (l[f] || r[f]) n[f] = join(l[f], r[f], 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(l.list, r.list, 'id'); if (id === 'den') n.owned = [...new Set([...(r.owned || []), ...(l.owned || [])])]; }
     if (r && JSON.stringify(Object.entries(n).sort()) === JSON.stringify(Object.entries(r).sort())) continue; S[kind][id] = n; keys.push(kind + '/' + id); }
   const save = async () => { keys.forEach(k => dirty.add(k)); keep(); for (const k of keys) await flush(k); };       // one after the other, so a big backup isn't refused
   save(); render(); if (!keys.length) return toast('Nothing was missing. It’s all here already.');
@@ -397,7 +406,7 @@ $('add').addEventListener('click', () => { $('dlg').showModal(); $('what').focus
 $('what').addEventListener('input', e => ls.set(LS + '-draft', e.target.value || null));
 $('cancel').addEventListener('click', () => $('dlg').close());
 $('dform').addEventListener('submit', e => { e.preventDefault(); const w = e.submitter?.value || 'today', v = $('what').value, L = v.split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); if (!L.length) return $('what').focus(); const clear = () => { $('what').value = ''; ls.set(LS + '-draft', null); $('dlg').close(); };
-  if (w === 'other') { const o = read(L[0]); clear(); if (L.length > 1) L.slice(1).forEach(title => newTask({ title })); form(null, '', { ti: o.title, tdate: '', ttime: o.time || '', tprep: 0, trep: '', tsteps: '', tk: '' }); return; }
+  if (w === 'other') { const o = read(L[0]); clear(); if (L.length > 1) L.slice(1).forEach(title => newTask({ title })); form(null, '', { ti: o.title, tdate: '', ttime: o.time || '', tprep: 0, trep: '', tsteps: '', tk: '', tef: '' }); return; }
   const ids = L.map((x, i) => { const o = w === 'later' ? { title: x } : read(x); return newTask({ ...o, at: Date.now() + i, date: w === 'later' ? '' : w === 'tomorrow' ? add(T0(), 1) : view === 'today' && dayk > T0() ? dayk : T0() }); });
   clear(); render(); toast(ids.length > 1 ? `${ids.length} things out of your head.` : 'Got it. You can forget it now.', () => { ids.forEach(i => put('tasks', i, null)); $('what').value = v; ls.set(LS + '-draft', v); render(); }); });
 
