@@ -13,6 +13,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 - Avoid visual clutter: it makes concentrating impossible. One job per screen, one fact per tile, one highlighted (yellow) thing at most.
 - The app is called Nutshell. The squirrel is called Noisette (the owner can rename them in the app).
 - Always keep the room illustration, and the slightly grainy watercolour style.
+- The room follows the clock only (dawn, day, dusk, night). The interface colours are a separate choice under The room > App colours: dark (default), light, or same as the phone.
 - Kind words, never guilt. A smaller reward for doing a bit, the full one for the goal. Hazelnuts are never taken away.
 - The happy jar never costs or earns anything.
 - Left out on purpose: meal tracking, water tracking, exam countdowns.
@@ -23,7 +24,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact database under `data/users/<id>/lists/...`; elsewhere in localStorage under `dormouse-den` (the old name, on purpose).
 - `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner)
 - `days` (by date, a day ends at 4 am): done, skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy
-- `meta`: den, care, supp, hobbies, study, joys
+- `meta`: den (name, owned, look), care, supp, hobbies, study, joys
 - How often (care and supplements): `n` = every n days from `from`, or `days` = weekdays, or neither = every day. Older saves may have `every: 2`.
 
 ## Putting a change live

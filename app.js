@@ -94,7 +94,7 @@ const upcoming = () => { const n = new Date(), k = key(n); return [k, add(k, 1)]
 
 /* ---------- painting ---------- */
 const cache = {};
-function paint(id, html) { if (cache[id] === html) return; cache[id] = html; const f = document.activeElement?.id, el = $(id), had = f && el.contains(document.activeElement); el.innerHTML = html; if (had) $(f)?.focus({ preventScroll: true }); }
+function paint(id, html) { if (cache[id] === html) return; cache[id] = html; const f = document.activeElement?.id, el = $(id), had = f && el.contains(document.activeElement); const op = [...el.querySelectorAll('details[open]')].map(d => d.id); el.innerHTML = html; op.forEach(i => $(i)?.setAttribute('open', '')); if (had) $(f)?.focus({ preventScroll: true }); }
 const btn = (a, v, t, c = 'sec', x = '') => `<button type="button" class="${c}" id="b-${a}-${esc(v)}" data-a="${a}" data-v="${esc(v)}" ${x}>${t}</button>`;
 const REP = { d: 'every day', '2d': 'every second day', '3d': 'every third day', wd: 'weekdays', w: 'every week', '2w': 'every 2 weeks', '3w': 'every 3 weeks', m: 'every month', '6w': 'every 6 weeks', '2m': 'every 2 months', '3m': 'every 3 months', '6m': 'every 6 months' };
 const SYM = ['Headache', 'Brain fog', 'Pain', 'Dizzy', 'Stomach', 'Cramps', 'Heart racing', 'Sore throat'];
@@ -240,20 +240,25 @@ const V = {
     return `<div class="one short">${x ? `<h2>${p >= x.cost ? x.name + ' is waiting for you' : 'Next up: ' + x.name.toLowerCase()}</h2>${p >= x.cost ? `<button type="button" class="pri" id="b-buy1" data-a="buy" data-v="${x.id}">Bring it home ${nutN(x.cost)}</button>` : `<div class="goal">${meter(p / x.cost * 100)}<p class="mut">${x.cost - p} hazelnuts to go</p></div>`}` : '<h2>The room is complete</h2>'}</div>
     <details id="all"><summary>Everything for the room</summary><div class="shop">${[...ART.items].sort((x, y) => x.cost - y.cost).map(i => { const o = m.owned.includes(i.id); return `<div><img class="${o || p >= i.cost ? '' : 'off'}" src="${ART.url(i.id)}" alt=""><b>${i.name}</b>${b('buy', i.id, o ? 'It’s home' : `${ART.nut}${i.cost}`, 'small', o || p < i.cost ? 'disabled' : '')}</div>`; }).join('')}</div></details>
     <details id="wk"><summary>What I did this week</summary>${[...Array(7)].map((_, i) => add(T0(), -i)).filter(k => whole(k).length).map(k => `<p><b>${cap(nice(k))}</b><br>${whole(k).map(y => esc(y.title)).join(', ')}</p>`).join('') || '<p class="mut">Finished things land here, for days when it feels like you did nothing.</p>'}</details>
+    <details id="lk2"><summary>App colours</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div></details>
     <details id="nm"><summary>My squirrel’s name</summary>${field('name', 'Name', 'Save', `value="${esc(m.name)}"`)}</details>`; },
 };
 const TITLE = { today: 'Today', thing: 'One thing', me: 'How I am', look: 'Looking back', care: 'Tonight', plan: 'My evenings', supp: 'Supplements', study: 'Studying', hobby: 'Hobbies', later: 'Later', jar: 'Happy jar', den: 'The room' };
+const LOOK = { dark: 'Dark', light: 'Light', auto: 'Same as my phone' }, look = () => LOOK[M().look] ? M().look : 'dark';
 let view = 'home', arg = '', hov = 13, nutsWas = null;
 const parts = () => { const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('-'), v = i < 0 ? h : h.slice(0, i); return TITLE[v] ? [v, i < 0 ? '' : h.slice(i + 1)] : ['home', '']; };
 const up = () => { if (sub && view !== 'home') return view + (arg ? '-' + arg : ''); if (view === 'thing') { const t = S.tasks[arg.split('~')[0]]; return t && !t.date ? 'later-' + corner(t) : 'today'; } if (view === 'plan') return arg ? 'plan' : 'care'; if (view === 'look') return 'me'; return arg ? view : ''; };
 const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
 function render() {
   if (view === 'thing' && open && !S.tasks[arg.split('~')[0]]) return go(last || 'today');
-  const p = purse(), room = view === 'home' || view === 'den', h = new Date().getHours(), T = T0();
+  const p = purse(), room = view === 'home' || view === 'den', h = new Date().getHours(), T = T0(), sky = h < 6 || h > 20 ? 'night' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk', root = document.documentElement;
+  // the interface colours are the user's choice, kept in the account and remembered here so the page never opens in the wrong ones
+  if (open && root.dataset.look !== look()) { root.dataset.look = look(); ls.set(LS + '-look', look()); }
+  $('scene').dataset.sky = sky;
   $('scene').hidden = !room; $('back').hidden = view === 'home'; $('foot').hidden = !['home', 'today', 'later'].includes(view); $('jarb').hidden = view !== 'home'; $('jarb').classList.toggle('on', view === 'home' && lead() === 'jar');
   paint('nuts', ART.nut + (open ? Math.max(0, p) : '')); $('nuts').setAttribute('aria-label', Math.max(0, p) + ' hazelnuts, open the room'); if (nutsWas != null && p > nutsWas) { $('nuts').classList.remove('pop'); void $('nuts').offsetWidth; $('nuts').classList.add('pop'); } if (open) nutsWas = p;
   $('title').textContent = view === 'home' ? fmt(T, { weekday: 'long', day: 'numeric', month: 'long' }) : view === 'hobby' && hobby(arg) ? hobby(arg).t : view === 'later' && CORNERS[arg] ? CORNERS[arg][0] : arg === 'soon' ? 'Further away' : TITLE[view];
-  if (room) paint('scene', ART.scene({ mood: !open || h >= 23 || h < 6 || h >= 21 && anyCare(T) ? 'sleep' : h < 10 ? 'drowsy' : 'awake', sky: h < 6 || h > 20 ? 'night' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk', month: new Date().getMonth(), owned: M().owned, label: `${esc(M().name)} the squirrel in a cosy pink room` }));
+  if (room) paint('scene', ART.scene({ mood: !open || h >= 23 || h < 6 || h >= 21 && anyCare(T) ? 'sleep' : h < 10 ? 'drowsy' : 'awake', sky, month: new Date().getMonth(), owned: M().owned, label: `${esc(M().name)} the squirrel in a cosy pink room` }));
   paint('main', V[view](arg));
 }
 function route() { const was = view + arg; const [v, a] = parts(); if (view !== 'thing') last = view === 'home' ? '' : view + (arg ? '-' + arg : ''); view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); }
@@ -324,6 +329,7 @@ const A = {
   // the happy jar
   keep: i => { setCfg('joys', { list: [...joys(), { id: uid(), t: STARTERS[i][0], e: STARTERS[i][1] }] }); if (arg !== 'ideas') go('jar-ideas'); else render(); }, nope: i => { setCfg('joys', { no: [...(cfg('joys').no || []), +i] }); render(); }, jf: v => { jf = v; jid = null; render(); },
   another: f => { const L = joys().filter(j => (!f || j.e === f) && j.id !== jid); jid = L[Math.random() * L.length | 0].id; render(); }, enjoy: id => { setDay(T0(), { joy: id }); setSub('enjoy'); }, joyDel: id => drop('joys', id, 'Taken out of the jar.'),
+  look: v => { setM({ look: v }); render(); },
   buy: id => { const i = ART.items.find(x => x.id === id), was = M().owned; if (purse() < i.cost || was.includes(id)) return; setM({ owned: [...was, id] }); render(); scrollTo(0, 0); toast(`${i.name}: it’s home.`, () => { setM({ owned: was }); render(); }); },
 };
 // small forms that live inside a screen
