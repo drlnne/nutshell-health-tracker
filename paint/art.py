@@ -244,9 +244,10 @@ def i_beauty(s):
 
 PET, NEST = (-112, -242, 288, 272), (244, 318, 324, 134)
 from woods import WOODS, run
+from gifts import GIFTS
 JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-drowsy': (PET, 2, lambda s: sit(s, 1)), 'squirrel-sleep': (PET, 2, curl), 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg),
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
-  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, face, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS,
+  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, face, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS,
   'lights': ((0, 16, 800, 96), 2, lights), 'tea': ((536, 264, 164, 140), 2, tea), 'fern': ((4, 236, 176, 168), 2, fern), 'rug': ((148, 358, 504, 86), 1.6, rug), 'quilt': ((264, 340, 272, 110), 2, quilt), 'shelf': ((562, 134, 210, 104), 2, shelf), 'lamp': ((590, 200, 264, 256), 2, lamp), 'record': ((158, 252, 118, 140), 2, record), 'moon': ((240, 0, 124, 158), 2, moon), 'snail': ((524, 358, 120, 80), 2, snail), 'nut': ((0, 0, 32, 32), 4, nut),
   **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, home=i_home, people=i_people, beauty=i_beauty).items()}}
 def job(n):

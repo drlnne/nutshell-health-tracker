@@ -90,6 +90,7 @@ function ready() { open = true; $('main').inert = false; [...dirty].forEach(flus
    task also: e 1-4 = how heavy, copied to done when finished; day also: up [{ id, t }] = hearts from the jar
    day also: walk { n: minutes }, out = when a walk started, st [ids of streaks ticked by hand], star { streak id: 7, 14... } = bonus for every 7th time
    day also: hob { id: { n, g } }, study 1|3, supp [ids], joy id, q [questions skipped today], pe true = period ended
+   den also: owned [bought], got [presents], away [put away or taken off]
    meta: den, streaks { list: [{ id, t, src, n: days a week }] }, care { list }, supp { list }, hobbies { list }, study { list, cur }, joys { list, no }
    day:  { done: [{ id, t, title, time, task } | { id, t, title, s: 1 }], skip: [task ids] }          */
 const M = () => ({ name: 'Noisette', owned: [], ...S.meta.den }), setM = o => put('meta', 'den', { ...M(), ...o });
@@ -193,8 +194,16 @@ function runs(s) { const T = T0(), first = Object.keys(S.days).sort()[0] || T, a
   for (let k = T; k >= first; k = add(k, -1)) { if (!D(k).getDay()) miss = 0; if (hit(s, k)) n++; else if (k !== T && ++miss > 7 - s.n) { all.push(n); n = miss = 0; } } all.push(n); return [all[0], Math.max(...all)]; }
 const tree = best => 'grow' + (best > 20 ? 4 : best > 6 ? 3 : best > 2 ? 2 : 1), inRow = n => n > 1 ? n + ' in a row' : n ? 'Started' : 'Ready when you are';
 const PACE = { 7: 'Every day', 6: '6 days a week, one rest day', 5: '5 days a week, two rest days', 4: '4 days a week', 3: '3 days a week', 2: 'Twice a week', 1: 'Once a week' };
-// every 7th time brings 5 extra hazelnuts; written on the day itself, so it stays even if the streak is changed or removed later
-function settle() { if (!open || !streaks().length) return 0; const k = T0(), was = day(k).star || {}, star = { ...was }; let got = 0;
+// presents: not for sale, they come from things you do. [name, how often, what counts, how to say it]
+const GIFTS = { wtree: ['Little winter tree', 1, 'winter', 'Your first walk in winter'], blossom: ['Blossom branch', 1, 'spring', 'Your first walk in spring'], sunflower: ['Smiling sunflower', 1, 'summer', 'Your first walk in summer'], pumpkins: ['Two pumpkins', 1, 'autumn', 'Your first walk in autumn'],
+  scarf: ['Warm scarf', 3, 'walk', 'A walk on 3 days'], crown: ['Flower crown', 3, 'jar', 'Something from the happy jar on 3 days'], beret: ['Artist’s beret', 5, 'hob', 'A hobby on 5 days'], glasses: ['Reading glasses', 5, 'study', 'Studying on 5 days'], hedgehog: ['Hedgehog neighbour', 7, 'streak', 'A streak of 7'], boots: ['Rain boots', 10, 'walk', 'A walk on 10 days'] };
+const tally = () => { const n = { walk: 0, hob: 0, study: 0, jar: 0, winter: 0, spring: 0, summer: 0, autumn: 0, streak: Math.max(0, ...streaks().map(s => runs(s)[1])) }; for (const [k, d] of Object.entries(S.days)) { if (d.walk?.n > 0) { n.walk++; n[ART.when(+k.slice(5, 7) - 1)]++; } if (Object.values(d.hob || {}).some(h => h.n > 0)) n.hob++; if (d.study) n.study++; if (d.joy) n.jar++; } return n; };
+const HATS = ['crown', 'beret'], away = () => M().away || [], shown = () => [...M().owned, ...(M().got || [])].filter(i => !away().includes(i)), wearing = (id, L = away()) => [...new Set([...L, ...(HATS.includes(id) ? HATS : [])])].filter(i => i !== id);     // one hat at a time
+const present = L => L.length > 1 ? `${L.length} presents for ${M().name}!` : L.length ? `A present: ${GIFTS[L[0]][0].toLowerCase()}!` : '';
+// hands out what was just earned: presents, which are kept for good, and 5 extra hazelnuts for every 7th time of a streak, written on the day itself
+function settle() { const o = { seven: 0, gifts: [] }; if (!open) return o; o.seven = sevens(); const got = M().got || [], n = tally(); o.gifts = Object.keys(GIFTS).filter(g => !got.includes(g) && n[GIFTS[g][2]] >= GIFTS[g][1]);
+  if (o.gifts.length) setM({ got: [...got, ...o.gifts], away: o.gifts.reduce((L, g) => wearing(g, L), away()) }); return o; }
+function sevens() { if (!streaks().length) return 0; const k = T0(), was = day(k).star || {}, star = { ...was }; let got = 0;
   for (const s of streaks()) { const h = hit(s, k), n = h ? runs(s)[0] : 0; if (n && n % 7 === 0 && !star[s.id]) got = star[s.id] = n; else if (!h) delete star[s.id]; }
   if (!same(star, was)) setDay(k, { star }); return got; }
 
@@ -297,9 +306,13 @@ const V = {
     if (sub === 'enjoy' && d.joy) return `<div class="one">${pic('jar')}<h2>Enjoy it</h2><p class="big1">${esc(J.find(j => j.id === d.joy)?.t || '')}</p><p class="mut">Nothing else matters for a little while.</p></div>`;
     const f = jf ?? (d.energy && d.energy <= 2 && J.some(j => j.e === 'bed') ? 'bed' : ''), L = J.filter(j => !f || j.e === f); let j = L.find(x => x.id === jid); if (!j && L.length) { j = L[Math.random() * L.length | 0]; jid = j.id; }
     return `<div class="one">${pic('jar')}<div class="chips">${[['', 'Anywhere'], ...Object.entries(WHERE)].map(([v, t]) => b('jf', v, t, '', `aria-pressed="${f === v}"`)).join('')}</div>${j ? `<h2>${esc(j.t)}</h2><button type="button" class="pri" id="b-enjoy" data-a="enjoy" data-v="${esc(j.id)}">I’ll do this</button>${L.length > 1 ? b('another', f, 'Show me another', 'sec') : ''}` : '<h2>Nothing here yet</h2>'}<div><a class="quiet" href="#jar-new">Add an idea</a><a class="quiet" href="#jar-all">See them all</a></div></div>`; },
-  den(a) { const m = M(), p = purse(), nx = [...ART.items].sort((x, y) => x.cost - y.cost).filter(i => !m.owned.includes(i.id)); const x = nx[0];
-    return `<div class="one short">${x ? `<h2>${p >= x.cost ? x.name + ' is waiting for you' : 'Next up: ' + x.name.toLowerCase()}</h2>${p >= x.cost ? `<button type="button" class="pri" id="b-buy1" data-a="buy" data-v="${x.id}">Bring it home ${nutN(x.cost)}</button>` : `<div class="goal">${meter(p / x.cost * 100)}<p class="mut">${x.cost - p} hazelnuts to go</p></div>`}` : '<h2>The room is complete</h2>'}</div>
-    <details id="all"><summary>Everything for the room</summary><div class="shop">${[...ART.items].sort((x, y) => x.cost - y.cost).map(i => { const o = m.owned.includes(i.id); return `<div><img class="${o || p >= i.cost ? '' : 'off'}" src="${ART.url(i.id)}" alt=""><b>${i.name}</b>${b('buy', i.id, o ? 'It’s home' : `${ART.nut}${i.cost}`, 'small', o || p < i.cost ? 'disabled' : '')}</div>`; }).join('')}</div></details>
+  den(a) { const n = tally(), now = ART.when(new Date().getMonth()), put = (id, off, on) => b('away', id, away().includes(id) ? on : off, 'small'), shop = L => `<div class="shop">${[...L].sort((x, y) => x.cost - y.cost).map(i => { const o = M().owned.includes(i.id); return `<div><img class="${o || purse() >= i.cost ? '' : 'off'}" src="${ART.url(i.id)}" alt=""><b>${i.name}</b>${o ? put(i.id, 'Put away', 'Bring out') : b('buy', i.id, `${ART.nut}${i.cost}`, 'small', purse() < i.cost ? 'disabled' : '')}</div>`; }).join('')}</div>`;
+    const gift = id => { const [name, need, what, how] = GIFTS[id], o = M().got?.includes(id), wear = ART.WEAR.includes(id), when = Object.keys(ART.SEASON).find(s => ART.SEASON[s] === id); return `<div><img class="${o ? '' : 'off'}" src="${ART.url(wear ? 'wear-' + id : id)}" alt=""><b>${name}</b>${!o ? `<small>${how}${need > 1 ? `<br>${Math.min(n[what], need)} of ${need}` : ''}</small>` : when && when !== now ? `<small>Comes out in ${when}</small>` : wear ? put(id, 'Take off', 'Put on') : id === 'hedgehog' ? put(id, 'Let it wander', 'Invite it back') : put(id, 'Put away', 'Bring out')}</div>`; };
+    const m = M(), p = purse(), nx = [...ART.items].sort((x, y) => x.cost - y.cost).filter(i => !m.owned.includes(i.id)); const x = nx[0];
+    return `<div class="one short">${x ? `<h2>${p >= x.cost ? x.name + ' is waiting for you' : 'Next up: ' + x.name.toLowerCase()}</h2>${x.woods ? '<p class="mut">For your clearing in the woods</p>' : ''}${p >= x.cost ? `<button type="button" class="pri" id="b-buy1" data-a="buy" data-v="${x.id}">Bring it home ${nutN(x.cost)}</button>` : `<div class="goal">${meter(p / x.cost * 100)}<p class="mut">${x.cost - p} hazelnuts to go</p></div>`}` : '<h2>Everything is home</h2>'}</div>
+    <details id="all"><summary>Everything for the room</summary>${shop(ART.items.filter(i => !i.woods))}</details>
+    <details id="wd"><summary>A clearing in the woods</summary><p class="mut">You pass it on every walk.</p>${shop(ART.items.filter(i => i.woods))}</details>
+    <details id="pr"><summary>Presents</summary><p class="mut">Not for sale. They come from things you do, and they stay.</p><div class="shop">${Object.keys(GIFTS).map(gift).join('')}</div></details>
     <details id="wk"><summary>What I did this week</summary>${[...Array(7)].map((_, i) => add(T0(), -i)).filter(k => whole(k).length).map(k => `<p><b>${cap(nice(k))}</b><br>${whole(k).map(y => esc(y.title)).join(', ')}</p>`).join('') || '<p class="mut">Finished things land here, for days when it feels like you did nothing.</p>'}</details>
     <details id="lk2"><summary>App colours</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div></details>
     <details id="bk" ${a === 'backup' ? 'open' : ''}><summary>Backup</summary>${alone() ? '<p>Everything is saved on this device only, and nobody else can see it. There is no online copy, so save a file now and then.</p>' : ''}${mode === 'db' ? `<p>${kept === false ? 'Everything is saved in your Claude account. This browser doesn’t let me keep a second copy here.' : 'Everything is saved in your Claude account, and copied to this device by itself.'}</p>` : ''}<p>A backup file is your own extra copy, for a new phone or if you ever delete the app. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last file: ' + nice(m.bk) : 'No file yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
@@ -316,17 +329,21 @@ const up = () => { if (sub && view !== 'home') return view + (arg ? '-' + arg : 
 const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
 function render() {
   if (view === 'thing' && open && !S.tasks[arg.split('~')[0]]) return go(last || 'today');
-  settle(); const p = purse(), out = !!day(T0()).out, wood = view === 'walk' || view === 'home' && out, room = !wood && (view === 'home' || view === 'den'), h = new Date().getHours(), T = T0(), sky = h < 6 || h > 20 ? 'night' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk', root = document.documentElement;
+  const { gifts } = settle(); if (gifts.length) setTimeout(() => { if ($('toast').hidden) toast(present(gifts)); }, 60);
+  const p = purse(), out = !!day(T0()).out, wood = view === 'walk' || view === 'home' && out, room = !wood && (view === 'home' || view === 'den'), h = new Date().getHours(), T = T0(), sky = h < 6 || h > 20 ? 'night' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk', root = document.documentElement;
   // the interface colours are the user's choice, kept in the account and remembered here so the page never opens in the wrong ones
   if (open && root.dataset.look !== look()) { root.dataset.look = look(); ls.set(LS + '-look', look()); }
   $('scene').dataset.sky = sky; document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle($('title').parentElement).backgroundColor);
   $('scene').hidden = !room && !wood; $('back').hidden = view === 'home'; $('foot').hidden = !['home', 'today', 'later'].includes(view); $('jarb').hidden = view !== 'home'; $('jarb').classList.toggle('on', view === 'home' && lead() === 'jar');
   paint('nuts', ART.nut + (open ? Math.max(0, p) : '')); $('nuts').setAttribute('aria-label', Math.max(0, p) + ' hazelnuts, open the room'); if (nutsWas != null && p > nutsWas) { $('nuts').classList.remove('pop'); void $('nuts').offsetWidth; $('nuts').classList.add('pop'); } if (open) nutsWas = p;
   $('title').textContent = view === 'home' ? fmt(T, { weekday: 'long', day: 'numeric', month: 'long' }) : view === 'hobby' && hobby(arg) ? hobby(arg).t : view === 'later' && CORNERS[arg] ? CORNERS[arg][0] : arg === 'soon' ? 'Further away' : TITLE[view];
-  if (room) paint('scene', ART.scene({ mood: !open || h >= 23 || h < 6 || h >= 21 && anyCare(T) || weighs() && !hearts() ? 'sleep' : h < 10 || worn() ? 'drowsy' : 'awake', sky, month: new Date().getMonth(), owned: M().owned, label: `${esc(M().name)} the squirrel in a cosy pink room` }) + (open && weighs() ? `<div class="hp"><img src="img/i-me.webp" alt=""><div class="bar"><i style="width:${hearts() * 10}%"></i></div>${hearts()}</div>` : ''));
-  if (wood) paint('scene', ART.woods({ sky, month: new Date().getMonth(), label: `${esc(M().name)} the squirrel in the woods` }));
+  if (room) paint('scene', ART.scene({ mood: !open || h >= 23 || h < 6 || h >= 21 && anyCare(T) || weighs() && !hearts() ? 'sleep' : h < 10 || worn() ? 'drowsy' : 'awake', sky, month: new Date().getMonth(), owned: shown(), label: `${esc(M().name)} the squirrel in a cosy pink room` }) + (open && weighs() ? `<div class="hp"><img src="img/i-me.webp" alt=""><div class="bar"><i style="width:${hearts() * 10}%"></i></div>${hearts()}</div>` : ''));
+  if (wood) paint('scene', ART.woods({ sky, month: new Date().getMonth(), owned: shown(), label: `${esc(M().name)} the squirrel in the woods` }));
   if (!out) seen = null; else if (wood && open) { const d = day(T), f = trail((d.walk?.n || 0) + outFor(d)), more = f - (seen ?? trail(d.walk?.n)); seen = f; gather(more); }
-  $('scene').classList.toggle('go', wood && (out || Date.now() < roam)); $('scene').href = wood ? '#walk' : '#den';
+  let go1 = wood && (out || Date.now() < roam);
+  if (wood && !go1 && $('scene').classList.contains('go') && document.querySelector('.near img')) {      // she runs on until she is back at her clearing
+    const rest = 1e4 - (document.querySelector('.near').getAnimations()[0]?.currentTime ?? 0) % 1e4; if (rest > 300 && rest < 9700) { go1 = true; roam = Date.now() + rest; setTimeout(render, rest + 20); } }
+  $('scene').classList.toggle('go', go1); $('scene').href = wood ? '#walk' : '#den';
   $('scene').setAttribute('aria-label', wood ? 'Your walk' : 'Open the squirrel’s room' + (open && weighs() ? `, ${hearts()} of 10 hearts left` : ''));
   paint('main', V[view](arg));
 }
@@ -347,8 +364,8 @@ let undoFn, tt;
 function toast(t, undo) { clearTimeout(tt); undoFn = undo; $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" data-a="undo">Undo</button>' : '<span style="width:8px"></span>'}`; $('toast').hidden = false; tt = setTimeout(() => $('toast').hidden = true, 8000); }
 const copyOf = x => x ? JSON.parse(JSON.stringify(x)) : null;
 function act(text, touched, fn) {
-  const was = touched.map(([k, i]) => [k, i, copyOf(S[k][i])]), n0 = earned(), h0 = hearts(); fn(); const seven = settle(), n = earned() - n0, h = hearts() - h0;
-  toast([seven ? seven + ' in a row!' : text, [n > 0 && `+${n}\u00a0${n === 1 ? 'hazelnut' : 'hazelnuts'}`, h && n >= 0 && weighs() && (h > 0 ? '+' : '−') + nHearts(Math.abs(h))].filter(Boolean).join(', ')].filter(Boolean).join(' '), () => { was.forEach(([k, i, v]) => put(k, i, v)); render(); }); render();
+  const was = touched.map(([k, i]) => [k, i, copyOf(S[k][i])]), n0 = earned(), h0 = hearts(); fn(); const { seven, gifts } = settle(), n = earned() - n0, h = hearts() - h0;
+  toast([seven ? seven + ' in a row!' : text, present(gifts), [n > 0 && `+${n}\u00a0${n === 1 ? 'hazelnut' : 'hazelnuts'}`, h && n >= 0 && weighs() && (h > 0 ? '+' : '−') + nHearts(Math.abs(h))].filter(Boolean).join(', ')].filter(Boolean).join(' '), () => { was.forEach(([k, i, v]) => put(k, i, v)); render(); }); render();
 }
 // "Physio 16:30", "16h30 physio", "Physio at 4pm" all become a title and a time
 function read(s) {
@@ -417,8 +434,8 @@ const A = {
     try { if (dl?.save) await dl.save(f); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: 'application/json' })); a.download = f.filename; a.click(); } setM({ bk: T0() }); render(); toast('Backup saved.'); }
     catch (e) { toast(e?.code === 'declined' ? 'No file saved.' : e?.code === 'rate_limited' ? 'One moment, then try again.' : 'Files can’t be saved from here. Open Nutshell in your browser, or copy it as text.'); } },
   bkText: async () => { try { await navigator.clipboard.writeText(pack()); setM({ bk: T0() }); render(); toast('Copied. Paste it into a private note.'); } catch { toast('Copying was blocked here, sorry.'); } },
-  look: v => { setM({ look: v }); render(); },
-  buy: id => { const i = ART.items.find(x => x.id === id), was = M().owned; if (purse() < i.cost || was.includes(id)) return; setM({ owned: [...was, id] }); render(); scrollTo(0, 0); toast(`${i.name}: it’s home.`, () => { setM({ owned: was }); render(); }); },
+  look: v => { setM({ look: v }); render(); }, away: id => { setM({ away: away().includes(id) ? wearing(id) : [...away(), id] }); render(); },
+  buy: id => { const i = ART.items.find(x => x.id === id), was = M().owned; if (purse() < i.cost || was.includes(id)) return; setM({ owned: [...was, id] }); if (i.woods) go('walk'); else render(); scrollTo(0, 0); toast(`${i.name}: it’s home.`, () => { setM({ owned: was }); render(); }); },
 };
 // a backup is everything saved, as plain text; bringing one back only ever adds
 const pack = () => JSON.stringify({ app: 'nutshell', v: 1, saved: T0(), ...S }, null, 1);
@@ -427,7 +444,7 @@ function unpack(text) {
   const gone = new Set(Object.values(S.days).flatMap(d => (d.done || []).filter(x => !x.s).map(x => x.id)));   // finished since then, so it stays finished
   const was = copyOf(S), keys = [];
   for (const kind of KINDS) for (const [id, l] of Object.entries(o[kind] || {})) { if (!/^[\w-]{1,80}$/.test(id) || id === '__proto__' || !l || typeof l !== 'object') continue; const r = S[kind][id]; let n = l; if (kind === 'tasks' && !l.rep && gone.has(id)) continue;
-    if (r) { if (kind === 'tasks') continue; n = { ...l, ...r }; if (kind === 'days') for (const f of ['done', 'up']) if (l[f] || r[f]) n[f] = join(l[f], r[f], 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(l.list, r.list, 'id'); if (id === 'den') n.owned = [...new Set([...(r.owned || []), ...(l.owned || [])])]; }
+    if (r) { if (kind === 'tasks') continue; n = { ...l, ...r }; if (kind === 'days') for (const f of ['done', 'up']) if (l[f] || r[f]) n[f] = join(l[f], r[f], 't'); if (kind === 'meta' && (l.list || r.list)) n.list = join(l.list, r.list, 'id'); if (id === 'den') for (const f of ['owned', 'got']) n[f] = [...new Set([...(r[f] || []), ...(l[f] || [])])]; }
     if (r && JSON.stringify(Object.entries(n).sort()) === JSON.stringify(Object.entries(r).sort())) continue; S[kind][id] = n; keys.push(kind + '/' + id); }
   const save = async () => { keys.forEach(k => dirty.add(k)); keep(); for (const k of keys) await flush(k); };       // one after the other, so a big backup isn't refused
   save(); render(); if (!keys.length) return toast('Nothing was missing. It’s all here already.');

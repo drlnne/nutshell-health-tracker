@@ -6,7 +6,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 - `index.html`: styles, page frame, the two dialogs
 - `app.js`: time, saving, planning rules, screens (`V`), button actions (`A`), small forms (`F`)
 - `art.js`: puts the room together from the pictures
-- `img/`: painted pictures, made by `paint/art.py` (`JOBS` lists them all). `paint/woods.py` holds the woods, the running squirrel and the little trees, `paint/brush.py` is the watercolour engine, `paint/paper.py` makes the paper grain
+- `img/`: painted pictures, made by `paint/art.py` (`JOBS` lists them all). `paint/woods.py` holds the woods, the running squirrel and the little trees, `paint/gifts.py` the presents, her clothes and the clearing, `paint/brush.py` is the watercolour engine, `paint/paper.py` makes the paper grain
 - `tests/`: `npm test` runs every check; screenshots land in `tests/shots`
 
 ## Design rules, agreed with the owner
@@ -19,6 +19,7 @@ A personal, single-user web app. Plain HTML, CSS and JavaScript, with no build s
 - Noisette is a she.
 - Walks: a hazelnut every 5 minutes, at least 1 and at most 6 a day, so nobody overdoes it. While a walk is on, home shows her running through the woods; the found hazelnuts roll in and she collects them (`gather`). The woods follow the clock and the season.
 - Streaks: ticked by hand, or counted by themselves from something already logged. Rest days are built in (n days a week, Monday to Sunday). A streak that ends just starts again; its tree follows the longest run and never shrinks. Every 7th time brings 5 extra hazelnuts, written on the day (`star`).
+- Hazelnuts buy things for the room (425 in all) and for the clearing in the woods (220), which stands where she sits on the Walk screen. Presents (`GIFTS`) are never for sale: they come from things the owner does, are kept for good (`got`), and always say how to earn them. One seasonal find per season, from the first walk, which comes out in its season by itself. Everything can be put away or taken off (`away`). One hat at a time, and she sleeps without clothes on. New clothes need three pictures: `sit`, `run1`, `run2`.
 - Left out on purpose: meal tracking, water tracking, exam countdowns.
 - Agree on bigger redesigns first, with a clickable draft.
 - Works from 360px wide, in light and dark, with 44px tap targets and an Undo for changes.
@@ -29,7 +30,7 @@ Everything is saved twice: in the account, and as a copy on the device (`dormous
 Three groups, `tasks`, `days` and `meta`. In claude.ai they live in the artifact database under `data/users/<id>/lists/...`; elsewhere in localStorage under `dormouse-den` (the old name, on purpose).
 - `tasks`: title, date, time, prep, rep (`d`, `wd`, `w`, `3w`, `m`, `6m`...), steps, k (corner), e (1 to 4, how heavy)
 - `days` (by date, a day ends at 4 am): done, up (jar ideas that gave hearts), skip, off, slp (minutes) and score from the owner's fitness band, typed in by hand (older days: bed, wake), rested, energy, mood, stress, moved, light, meds, period, pe, sym, q, hob, study, supp, joy, walk (n minutes), out (when a walk started), st (streaks ticked by hand), star (streak bonuses)
-- `meta`: den (name, owned, look, bk = day of the last backup), care, supp, hobbies, study, joys, streaks (list of id, t, src, n days a week)
+- `meta`: den (name, owned, got = presents, away = put away or taken off, look, bk = day of the last backup), care, supp, hobbies, study, joys, streaks (list of id, t, src, n days a week)
 - How often (care and supplements): `n` = every n days from `from`, or `days` = weekdays, or neither = every day. Older saves may have `every: 2`.
 
 ## Two versions of the same app
