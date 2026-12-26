@@ -91,4 +91,25 @@ def rosehip(s):
     for x, y, t in ((30, 17, 0), (48, 25, 80), (46, 45, 108)): a = At(s, f'translate({x} {y}) rotate({t}) translate(0 -3) scale(.92)'); m = a.fill('M0 9C-9 8-11-1-8-6-5-10 5-10 8-6 11-1 9 8 0 9Z', '#dd4a3f', 1.6, k=1.1); a.tint(E(-3, -2, 2, 3), '#ffffff', .6, .8); a.lines(['M0-8l0-6', 'M-2-8l-4-4', 'M2-8l4-4'], 1.6, col='#5b3438', light=False)
 ALL = dict(cone=cone, holly=holly, mitten=mitten, robin=lambda s: feather(s, '#d9c4b0', '#ec6a34'), flake=flake, bell=bell, clover=clover, snowdrop=snowdrop, egg=egg, violet=violet, catkin=catkin, key=key,
     daisy=daisy, berry=berry, shell=shell, pebble=pebble, jay=lambda s: feather(s, '#7fb2dc', '#3f6fae', 1), dandelion=dandelion, maple=maple, conker=conker, toadstool=toadstool, ginkgo=ginkgo, button=button, rosehip=rosehip)
+
+# ---- the four squares ----
+def squares(s):
+    for x, y, c, d in ((6, 6, '#f2c05a', '#c98526'), (33, 6, '#74ad72', '#3f7a4d'), (6, 33, '#7fb2dc', '#456f9f'), (33, 33, '#e98f9b', '#b0485f')):
+        m = s.fill(f'M{x} {y+1}Q{x+12} {y-1} {x+25} {y}Q{x+26} {y+12} {x+25} {y+25}Q{x+12} {y+26} {x} {y+25}Q{x-1} {y+12} {x} {y+1}Z', c, 1.7, k=1); s.wash(f'M{x+16} {y}H{x+26}V{y+26}H{x+4}Q{x+20} {y+20} {x+16} {y}Z', d, k=.4, clip=m, soft=2.4); s.lines([f'M{x+4} {y+4}h17', f'M{x+4} {y+21}h17'], 1.3, col='#fff4ea', light=False, a=.9, lost=.3)
+    s.fill('M19 24C13 20 11 16 13 13.500 15 11 18 12 19 14.500 20 12 23 11 25 13.500 27 16 25 20 19 24Z', '#dd5f78', 1.2, k=1.05); leaf(s, 'translate(39 24) rotate(-28) scale(.68)'); s.fill('M46 39l2.200 4.600 5 .6-3.700 3.400 1 5-4.500-2.500-4.500 2.500 1-5-3.700-3.400 5-.6Z', '#fbeadf', 1.2, k=.6); s.fill(E(19, 46, 5), '#fbeadf', 1.2, k=.6)
+def first(s):
+    s.line('M18 60V7', 4.4, light=False); s.line('M18 60V7', 2.2, col='#a9713f', a=1, light=False); m = s.fill('M19 9C29 4 38 16 54 10 50 18 50 24 55 32 40 38 30 27 19 33Z', '#dd5f78', 1.8, k=1.05); s.wash('M40 13C46 13 50 12 54 10 50 18 50 24 55 32 48 35 42 33 36 31 44 26 44 18 40 13Z', '#8f2c46', k=.5, clip=m, soft=2)
+    s.fill('M34 28C28 24 26 20 28 17.500 30 15 33 16 34 18.500 35 16 38 15 40 17.500 42 20 40 24 34 28Z', '#fbeadf', 1.2, k=.6); s.fill('M8 60C10 53 26 53 30 60Z', '#74ad72', 1.5, k=1.05)
+def plan(s):
+    m = s.fill('M9 14Q9 11 12 11H52Q55 11 55 14V53Q55 57 51 57H13Q9 57 9 53Z', '#fbeadf', 1.8, k=.6); s.wash('M44 12H55V57H18Q46 48 44 12Z', '#d9a58c', k=.4, clip=m, soft=2); s.fill('M9 14Q9 11 12 11H52Q55 11 55 14V23H9Z', '#74ad72', 1.7, k=1.05); s.lines(['M20 6v10', 'M44 6v10'], 3.4, light=False)
+    for i, x in enumerate((17, 27, 37, 47)):
+        for j, y in enumerate((31, 40, 49)):
+            if (i, j) != (2, 1): s.fill(E(x, y, 2.1), '#cfa793', 0, k=.9)
+    s.fill('M37 48C28 42 26 37 29 33.500 32 31 36 32 37 35.500 38 32 42 31 45 33.500 48 37 46 42 37 48Z', '#dd5f78', 1.5, k=1.05)
+def quick(s):
+    s.lines(['M4 50q8 2 13-3', 'M10 59q9 0 14-7'], 1.6, col='#7fb2dc', light=False, a=.9); m = s.fill('M59 7L6 28 23 36Z', '#fbf4ef', 1.8, k=.6); s.fill('M59 7L23 36 26 53 33 42Z', '#8fb5d6', 1.8, k=1); m = s.fill('M59 7L31 39 47 49Z', '#fbf4ef', 1.8, k=.6); s.wash('M59 7L40 34 47 49Z', '#a9c6dd', k=.6, clip=m, soft=1.6)
+def letgo(s):
+    s.line('M33 41Q26 48 33 53T30 63', 1.8, col='#8d5a4a', light=False); m = s.fill('M33 39C20 36 13 25 17 14 21 4 44 2 49 14 53 25 46 36 33 39Z', '#e98f9b', 1.8, k=1); s.wash('M42 6C56 16 48 35 33 39 42 28 46 18 42 6Z', '#a8495f', k=.5, clip=m, soft=2.2); s.fill('M29.500 43L33 38 36.500 43Z', '#dd5f78', 1.3, k=1.05); s.tint(E(25, 15, 3, 5), '#ffffff', .75, 1)
+    s.tint('M47 50C45 45 51 42 54 45 58 42 63 46 61 50 62 54 48 54 47 50Z', '#dfeaf2', .95, 1); s.tint('M3 34C2 30 7 27 10 30 13 28 17 31 15 34 14 37 4 37 3 34Z', '#dfeaf2', .95, 1)
 FINDS = {f'find-{n}': ((-1, -1, 66, 66), 2, f) for n, f in ALL.items()}
+FINDS |= {f'i-{n}': ((0, 0, 64, 64), 4, f) for n, f in dict(squares=squares, first=first, plan=plan, quick=quick, letgo=letgo).items()}
