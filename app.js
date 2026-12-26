@@ -314,7 +314,7 @@ const V = {
     <details id="wd"><summary>A clearing in the woods</summary><p class="mut">You pass it on every walk.</p>${shop(ART.items.filter(i => i.woods))}</details>
     <details id="pr"><summary>Presents</summary><p class="mut">Not for sale. They come from things you do, and they stay.</p><div class="shop">${Object.keys(GIFTS).map(gift).join('')}</div></details>
     <details id="wk"><summary>What I did this week</summary>${[...Array(7)].map((_, i) => add(T0(), -i)).filter(k => whole(k).length).map(k => `<p><b>${cap(nice(k))}</b><br>${whole(k).map(y => esc(y.title)).join(', ')}</p>`).join('') || '<p class="mut">Finished things land here, for days when it feels like you did nothing.</p>'}</details>
-    <details id="lk2"><summary>App colours</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div></details>
+    <details id="lk2"><summary>Colours and movement</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div><p class="mut">Little movements in the room</p><div class="chips">${b('still', '', 'On', '', `aria-pressed="${!m.still}"`)}${b('still', 1, 'Off', '', `aria-pressed="${!!m.still}"`)}</div></details>
     <details id="bk" ${a === 'backup' ? 'open' : ''}><summary>Backup</summary>${alone() ? '<p>Everything is saved on this device only, and nobody else can see it. There is no online copy, so save a file now and then.</p>' : ''}${mode === 'db' ? `<p>${kept === false ? 'Everything is saved in your Claude account. This browser doesn’t let me keep a second copy here.' : 'Everything is saved in your Claude account, and copied to this device by itself.'}</p>` : ''}<p>A backup file is your own extra copy, for a new phone or if you ever delete the app. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last file: ' + nice(m.bk) : 'No file yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
       <details id="bk2"><summary>Bring a backup back</summary><p class="mut">This adds what’s missing. What you have now stays as it is.</p><label class="file">Choose the file<input type="file" id="bkf" accept=".json,application/json"></label><form data-f="back"><textarea name="v" class="field" rows="2" aria-label="Or paste the text" placeholder="Or paste the text here"></textarea><button class="sec">Bring it back</button></form></details></details>
     <details id="nm"><summary>My squirrel’s name</summary>${field('name', 'Name', 'Save', `value="${esc(m.name)}"`)}</details>`; },
@@ -343,8 +343,8 @@ function render() {
   let go1 = wood && (out || Date.now() < roam);
   if (wood && !go1 && $('scene').classList.contains('go') && document.querySelector('.near img')) {      // she runs on until she is back at her clearing
     const rest = 1e4 - (document.querySelector('.near').getAnimations()[0]?.currentTime ?? 0) % 1e4; if (rest > 300 && rest < 9700) { go1 = true; roam = Date.now() + rest; setTimeout(render, rest + 20); } }
-  $('scene').classList.toggle('go', go1); $('scene').href = wood ? '#walk' : '#den';
-  $('scene').setAttribute('aria-label', wood ? 'Your walk' : 'Open the squirrel’s room' + (open && weighs() ? `, ${hearts()} of 10 hearts left` : ''));
+  $('scene').classList.toggle('go', go1); $('scene').classList.toggle('still', !!M().still); $('scene').href = wood ? '#walk' : '#den';
+  $('scene').setAttribute('aria-label', wood ? 'Your walk' : view === 'den' ? `Cuddle ${M().name}` : 'Open the squirrel’s room' + (open && weighs() ? `, ${hearts()} of 10 hearts left` : ''));
   paint('main', V[view](arg));
 }
 // hazelnuts roll in with the path, she jumps them into her cheeks, and when the last one is found she sits down
@@ -355,6 +355,13 @@ function gather(n) {
   for (let i = 0; i < n; i++) { const x = el('img', { src: ART.url('nut'), alt: '' });
     x.animate([{ transform: `translateX(${W}px)` }, { transform: 'none', opacity: 1, offset: roll / all }, { transform: `translate(${-H * .03}px,${-H * .2}px) scale(.5)`, opacity: 0 }], { duration: all, delay: i * 850, fill: 'both' }).onfinish = () => { if (!x.isConnected) return; x.remove(); const p = el('b', { textContent: '+1' }); p.animate([{ opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 800).onfinish = () => p.remove(); }; }
   roam = Date.now() + all + (n - 1) * 850 + 250; setTimeout(render, roam - Date.now() + 30); $('scene').classList.add('go');
+}
+// in her room, or in her clearing, a tap on the picture is a cuddle: a little hop if she's awake, and a heart either way
+function cuddle() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const pet = $('pet') || document.querySelector('.woods .sit'), nap = !!document.querySelector('#pet [href*=sleep]'), h = document.createElement('img'); Object.assign(h, { src: ART.url('i-me'), alt: '', className: 'love' }); $('scene').append(h);
+  if (!nap) pet?.animate([{ transform: 'none' }, { transform: 'translateY(-7%)', easing: 'ease-in' }, { transform: 'none' }, { transform: 'translateY(-3%)' }, { transform: 'none' }], 620), document.querySelector('.blink')?.animate([{ opacity: 1 }, { opacity: 1 }], 900);
+  h.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, offset: .25 }, { opacity: 0, transform: `translate(${Math.random() * 50 - 25 | 0}px,-64px) scale(1.15)` }], { duration: 1500, easing: 'ease-out' }).onfinish = () => h.remove();
 }
 function route() { const was = view + arg; const [v, a] = parts(); if (view !== 'thing') last = view === 'home' ? '' : view + (arg ? '-' + arg : ''); view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); }
 const report = () => { const T = today(); return ['My last 14 days, self-logged', nights(14) && 'Average: ' + nights(14), ...[...Array(14)].map((_, i) => add(T, i - 13)).map(k => { const d = day(k), a = [!d.slp && d.bed && d.wake && `asleep ${d.bed} to ${d.wake}`, words(k), whole(k).length && 'done: ' + whole(k).map(x => x.title).join(', '), d.note && 'note: ' + d.note].filter(Boolean); return a.length ? `${fmt(k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${a.join('; ')}` : ''; }).filter(Boolean)].join('\n'); };
@@ -434,7 +441,7 @@ const A = {
     try { if (dl?.save) await dl.save(f); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: 'application/json' })); a.download = f.filename; a.click(); } setM({ bk: T0() }); render(); toast('Backup saved.'); }
     catch (e) { toast(e?.code === 'declined' ? 'No file saved.' : e?.code === 'rate_limited' ? 'One moment, then try again.' : 'Files can’t be saved from here. Open Nutshell in your browser, or copy it as text.'); } },
   bkText: async () => { try { await navigator.clipboard.writeText(pack()); setM({ bk: T0() }); render(); toast('Copied. Paste it into a private note.'); } catch { toast('Copying was blocked here, sorry.'); } },
-  look: v => { setM({ look: v }); render(); }, away: id => { setM({ away: away().includes(id) ? wearing(id) : [...away(), id] }); render(); },
+  look: v => { setM({ look: v }); render(); }, still: v => { setM({ still: !!v }); render(); }, away: id => { setM({ away: away().includes(id) ? wearing(id) : [...away(), id] }); render(); },
   buy: id => { const i = ART.items.find(x => x.id === id), was = M().owned; if (purse() < i.cost || was.includes(id)) return; setM({ owned: [...was, id] }); if (i.woods) go('walk'); else render(); scrollTo(0, 0); toast(`${i.name}: it’s home.`, () => { setM({ owned: was }); render(); }); },
 };
 // a backup is everything saved, as plain text; bringing one back only ever adds
@@ -465,6 +472,7 @@ document.addEventListener('submit', e => { const n = e.target.dataset.f, f = F[n
 document.addEventListener('click', e => { const x = e.target.closest('[data-a]'); if (x && !x.disabled) A[x.dataset.a]?.(x.dataset.v); });
 document.addEventListener('change', e => { if (e.target.id === 'bkf') { const f = e.target.files[0]; e.target.value = ''; f?.text().then(unpack); return; } if ('freq' in e.target.dataset) { const v = e.target.value, f = e.target.form; f.querySelector('[data-on=days]').hidden = v !== 'days'; f.querySelector('[data-on=date]').hidden = v === 'days' || v === '1'; return; } });
 $('back').addEventListener('click', () => { if (forced && view === 'me') { forced = null; return render(); } go(up()); });
+$('scene').addEventListener('click', e => { if (view === 'den' || view === 'walk' && !$('scene').classList.contains('go')) { e.preventDefault(); cuddle(); } });
 $('add').addEventListener('click', () => { $('dlg').showModal(); $('what').focus(); });
 $('what').addEventListener('input', e => ls.set(LS + '-draft', e.target.value || null));
 $('cancel').addEventListener('click', () => $('dlg').close());

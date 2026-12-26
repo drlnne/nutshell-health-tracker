@@ -46,6 +46,16 @@ claude-header{display:flex;align-items:center;gap:6px;height:52px;padding:0 16px
 .thing .tree{width:46px;height:46px;flex:none;margin-left:auto}
 svg.art{display:block;overflow:visible;width:100%;height:min(52vw,360px);max-height:33vh}
 .br{animation:br 4.5s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}@keyframes br{50%{transform:scaleY(1.025)}}
+/* a room that is quietly alive: slow, small, and never more than a hint */
+.art g{transform-box:view-box}.blink{opacity:0;animation:blink 6.5s linear infinite}@keyframes blink{0%,95.9%{opacity:0}96%,98.4%{opacity:1}98.5%{opacity:0}}
+.glow1{opacity:0;animation:glow1 6s ease-in-out infinite}@keyframes glow1{50%{opacity:.75}}
+.a-moon{transform-origin:300px 0;animation:swing 7s ease-in-out infinite}@keyframes swing{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.a-fern{transform-origin:90px 344px;animation:sway 8s ease-in-out infinite}.a-blossom{transform-origin:150px 414px;animation:sway 9s ease-in-out infinite}@keyframes sway{50%{transform:skewX(-1.4deg)}}
+.a-snail{animation:creep 50s ease-in-out infinite}@keyframes creep{50%{transform:translateX(26px)}}
+.steam{opacity:0;animation:steam 4.8s ease-out infinite}@keyframes steam{0%{opacity:0;transform:translateY(8px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-20px)}}
+.note{opacity:0;animation:note 9s ease-out infinite}@keyframes note{0%{opacity:0;transform:none}12%{opacity:.85}55%,100%{opacity:0;transform:translate(-22px,-64px) rotate(-14deg)}}
+.fall{animation:fall 10s linear infinite}@keyframes fall{0%{transform:translate(0,-160px)}50%{transform:translate(9px,0)}100%{transform:translate(0,160px)}}
+.still svg.art *{animation:none!important}.love{position:absolute;left:50%;bottom:52%;width:26px;height:26px;margin-left:-13px}
 main{max-width:720px;margin:0 auto;padding:0 16px 112px}
 .say{text-align:center;font-size:19px;line-height:1.35;font-weight:600;padding:2px 8px 12px;text-wrap:balance}
 .left{height:8px;border-radius:4px;background:var(--line);max-width:240px;margin:9px auto 2px;overflow:hidden}.left i{display:block;height:100%;background:var(--berry);border-radius:4px}
