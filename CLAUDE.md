@@ -49,3 +49,6 @@ The app is a private claude.ai artifact: https://claude.ai/artifact/KoaMJevEYdQt
 The artifact declares `db`, `user`, `downloads` and `ui`; keep all four. Backups (`pack`, `unpack` in `app.js`) must keep opening files made by older versions.
 
 Never put personal routines, health details or names in the code, tests or commits. They belong in the saved data only.
+
+## Ideas for later, only when the owner asks
+- A timer with an optional pomodoro mode (focus and break rounds). It could start from a task, studying or a hobby, and fill in the minutes by itself when it ends. Check first how reliably an installed web app can ring while the phone is locked.
