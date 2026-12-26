@@ -1,7 +1,7 @@
 // The burrow, assembled from paintings in img/ (made by paint/art.py). Scene space is 800 x 440.
 const ART = (() => {
   const B = { 'squirrel-awake': [-112, -242, 288, 272], 'squirrel-drowsy': [-112, -242, 288, 272], 'squirrel-sleep': [-112, -242, 288, 272], 'squirrel-eat1': [-112, -242, 288, 272], 'squirrel-eat2': [-112, -242, 288, 272], 'squirrel-paws': [-112, -242, 288, 272], 'nest-back': [244, 318, 324, 134], nest: [244, 318, 324, 134], window: [50, 80, 214, 214], bg: [-800, 0, 2400, 940],
-    lights: [0, 16, 800, 96], tea: [536, 264, 164, 140], fern: [4, 236, 176, 168], rug: [148, 358, 504, 86], quilt: [264, 340, 272, 110], shelf: [562, 134, 210, 104], lamp: [590, 200, 264, 256], record: [158, 252, 118, 140], moon: [240, 0, 124, 158], snail: [524, 358, 120, 80], wtree: [100, 316, 100, 148], blossom: [100, 325, 100, 139], sunflower: [100, 325, 100, 139], pumpkins: [98, 385, 106, 79] };
+    lights: [0, 16, 800, 96], tea: [536, 264, 164, 140], fern: [4, 236, 176, 168], rug: [148, 358, 504, 86], quilt: [264, 340, 272, 110], shelf: [562, 134, 210, 104], lamp: [590, 200, 264, 256], record: [158, 252, 118, 140], moon: [240, 0, 124, 158], snail: [524, 358, 120, 80], wtree: [100, 316, 100, 148], blossom: [100, 325, 100, 139], sunflower: [100, 325, 100, 139], pumpkins: [98, 385, 106, 79], frame: [248, 158, 70, 74.4] };
   // the clearing: x counts from where she sits, y from the top of the woods, which are 500 high
   const C = { birdhouse: [325, 170, 100], bench: [-324, 336, 206], hedgehog: [250, 388, 102], lanterns: [-426, 216, 136], campfire: [140, 346, 130], picnic: [-158, 396, 100] };
   const url = n => `img/${n}.webp`, img = (n, box) => { const [x, y, w, h] = box || B[n] || n.startsWith('treat-') && [-34, -92, 68, 68] || [74, 104, 152, 152]; return `<image href="${url(n)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`; };
@@ -33,7 +33,7 @@ const ART = (() => {
   function scene(o) {
     const season = when(o.month), find = o.owned.includes(SEASON[season]) ? live(SEASON[season]) : '', on = l => items.filter(i => i.layer === l && o.owned.includes(i.id)).map(i => live(i.id)).join('');
     return `<svg class="art" viewBox="0 0 800 440" role="img" aria-label="${o.label}"><clipPath id="wc"><circle cx="150" cy="180" r="75"/></clipPath><radialGradient id="gw"><stop stop-color="#ffeeb0" stop-opacity=".8"/><stop offset="1" stop-color="#ffd76f" stop-opacity="0"/></radialGradient>${img('bg')}<g clip-path="url(#wc)">${img('sky-' + o.sky)}${img('hills-' + season)}${drift(season)}${o.sky === 'night' ? '<rect x="70" y="200" width="160" height="60" fill="#262a63" opacity=".45"/>' : ''}</g>${img('window')}
-    ${on(0)}${season === 'winter' ? '' : find}${img('nest-back')}<g transform="translate(400 368)"><g id="pet">${o.treat ? eat(o.treat, worn(o)) : pet(o.mood, worn(o))}</g></g>${img('nest')}${on(1)}<rect class="dim ${o.sky}" x="-800" width="2400" height="940"/>${on(2)}${season === 'winter' ? find : ''}</svg>`;
+    ${o.owned.includes('frame') ? live('frame') : ''}${on(0)}${season === 'winter' ? '' : find}${img('nest-back')}<g transform="translate(400 368)"><g id="pet">${o.treat ? eat(o.treat, worn(o)) : pet(o.mood, worn(o))}</g></g>${img('nest')}${on(1)}<rect class="dim ${o.sky}" x="-800" width="2400" height="940"/>${on(2)}${season === 'winter' ? find : ''}</svg>`;
   }
   return { nut, pet, items, scene, woods, url, when, SEASON, WEAR };
 })();
