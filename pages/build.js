@@ -2,7 +2,7 @@
 // Run: npm run site
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = path.join(__dirname, '..'), out = path.join(root, 'site');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
-for (const f of ['app.js', 'art.js', 'img']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+for (const f of ['app.js', 'art.js', 'sync.js', 'img']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
 for (const f of ['icons', 'fonts', 'manifest.webmanifest']) fs.cpSync(path.join(__dirname, f), path.join(out, f), { recursive: true });
 let page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swap = (a, b) => { if (page.split(a).length !== 2) throw new Error('index.html changed, expected once: ' + a); page = page.replace(a, () => b); };

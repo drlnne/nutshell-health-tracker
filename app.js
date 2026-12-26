@@ -25,20 +25,31 @@ function put(kind, id, v) { v ? S[kind][id] = v : delete S[kind][id]; dirty.add(
 async function flush(k) {
   if (!open || busy.has(k) || !dirty.has(k)) return;
   dirty.delete(k);
-  if (mode === 'local') { if (!ls.set(LS, S)) bar('This browser isn’t letting me save. What you add now will be gone when you close the page.'); return; }
+  if (mode === 'local') { if (ls.set(LS, S)) sync?.soon(); else { dirty.add(k); bar('This browser isn’t letting me save. What you add now will be gone when you close the page.'); } return; }
   const [kind, id] = k.split('/'), v = S[kind][id]; busy.add(k); let ok = true;
   try { v ? await refs[kind].doc(id).set(JSON.parse(JSON.stringify(v))) : await refs[kind].doc(id).delete(); if (tries[k]) { delete tries[k]; if (!Object.keys(tries).length) bar(); } }
   catch (e) { ok = false; dirty.add(k); tries[k] = (tries[k] || 0) + 1; if (e?.code === 'unavailable' && tries[k] < 4) setTimeout(() => flush(k), 1500 * tries[k] + Math.random() * 800); else bar('Saved on this device, but not in your account yet.', ['Try again', 'retry']); }
   busy.delete(k); keep(); if (ok && dirty.has(k)) flush(k);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); [...dirty].forEach(flush); } else render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); [...dirty].forEach(flush); } else { fresh(); render(); } });
 function goLocal(msg) {
   mode = 'local'; if (!window.claude) navigator.storage?.persist?.().catch(() => {}); const o = ls.get(LS), c = o ? null : ls.get(CP); if (o) Object.assign(S, o);
   if (c?.app === 'nutshell') {                                            // out of reach: carry on from the copy, and remember where we started
     const b = {}; for (const k of KINDS) { S[k] = c[k] || {}; b[k] = { ...S[k] }; } for (const k of c.pend || []) { const [kind, id] = split(k); delete b[kind]?.[id]; }
     ls.set(LS + '-base', b); ls.set(LS, S); ls.set(CP, { ...c, pend: [] });
   }
-  bar(msg); ready();
+  bar(msg); ready(); sync?.start(meet);
+}
+// The installed version can match with the owner's other devices (sync.js). In Claude the account does that, so there it stays off.
+const sync = window.claude ? null : MATCH; let came = 0;                  // came counts what arrived, so Undo only takes back its own change
+const meet = { get: () => S, save: () => ls.set(LS, S), changed: () => quietly(), set: o => { for (const k of KINDS) S[k] = o[k]; came++; quietly(); } };
+function fresh() {                                                        // a second window of the app may have saved something
+  if (mode !== 'local' || !open || dirty.size) return; const o = ls.get(LS); if (!o || same(o, S)) return; for (const k of KINDS) S[k] = o[k] || {}; quietly();
+}
+addEventListener('storage', e => { if (e.key === LS) fresh(); });
+function quietly() {                                                      // draws again without losing what is being typed
+  if (!open) return; const say = () => [...$('main').querySelectorAll('form[data-f] .field')], key = x => x.form.dataset.f + ' ' + x.name, at = document.activeElement, on = say().includes(at) && key(at), was = say().filter(x => x.value !== x.defaultValue).map(x => [key(x), x.value]); render();
+  for (const x of say()) { const w = was.find(([k]) => k === key(x)); if (w && x.value !== w[1]) x.value = w[1]; if (on === key(x)) x.focus({ preventScroll: true }); }
 }
 async function connect() {
   if (!window.claude?.use) return goLocal();
@@ -93,6 +104,33 @@ function ready() { open = true; $('main').inert = false; [...dirty].forEach(flus
    den also: owned [bought], got [presents], away [put away or taken off]
    meta: den, streaks { list: [{ id, t, src, n: days a week }] }, care { list }, supp { list }, hobbies { list }, study { list, cur }, joys { list, no }
    day:  { done: [{ id, t, title, time, task } | { id, t, title, s: 1 }], skip: [task ids] }          */
+/* ---------- matching with the other devices ---------- */
+let guest = null, mt = {}, qrOf = ['', ''];                               // guest = a code that was just scanned, mt = how connecting goes
+const TROUBLE = {
+  bad: 'That doesn’t look like a key. It starts with github_pat_, and you can paste the whole thing.', net: 'I can’t reach GitHub right now. Try again in a moment.', key: 'GitHub doesn’t accept this key. It may be deleted or cut off, so make a new one.',
+  repo: 'I can’t find the private place with this key. Is it called nutshell-sync, and is it chosen in the key?', write: 'This key can look but not save. In the key, set Contents to “Read and write”.', public: 'That place is public. Make it private on GitHub first, then try again.',
+  other: 'Another device is connected already. Open My devices there and scan its code with this one.', lock: 'What’s there is locked with a different code. Scan the code from your other device again.', full: 'There is no room left to save on this device.'
+};
+const stuck = () => sync?.on() && (['key', 'repo', 'write', 'public', 'lock', 'full'].includes(sync.state()) || sync.state() === 'net' && Date.now() - sync.at() > 3 * 864e5);
+const since = t => { const n = Math.floor((Date.now() - t) / 6e4); return n < 2 ? 'just now' : n < 60 ? n + ' minutes ago' : n < 120 ? 'an hour ago' : n < 1440 ? Math.floor(n / 60) + ' hours ago' : nice(key(new Date(t - 4 * 36e5))); };
+async function joinIn(v) {
+  if (mt.busy) return; const first = !guest && !/\.[\w-]{43}\s*$/.test(v); mt = { busy: 1, v }; render();
+  try { await sync.connect(v); guest = null; mt = first ? { first } : {}; render(); toast(first ? 'Connected! Now add your other device.' : 'Your devices match now.'); } catch (e) { mt = { v: guest ? '' : v, no: TROUBLE[e] || TROUBLE.net }; render(); }
+}
+function door() {                                                         // the app was opened by scanning a code: keep it out of the address and ask first
+  if (!location.hash.startsWith('#match=')) return; if (sync) guest = location.hash.slice(7); mt = {}; history.replaceState(null, '', '#den-devices');
+}
+function mates(a) {
+  if (!sync) return ''; const no = mt.no ? `<p class="no" role="alert">${mt.no}</p>` : '', out = (h, t) => `<a href="https://github.com/${h}" class="more" target="_blank" rel="noopener">${t}</a>`, box = body => `<details id="md" ${a === 'devices' ? 'open' : ''}><summary>My devices</summary>${body}</details>`;
+  const paste = (ph, go) => `<form data-f="match"><input name="v" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" aria-label="${ph}" value="${esc(mt.v || '')}"><button class="pri" ${mt.busy ? 'disabled' : ''}>${mt.busy ? 'Connecting…' : go}</button></form>`;
+  if (guest && !sync.on()) return box(`<p><b>Match this device with your other one?</b></p><p>What’s here and what’s there come together, and nothing gets lost.</p>${no}<div class="row">${btn('matchYes', 1, mt.busy ? 'Connecting…' : 'Yes, match them', 'pri', mt.busy ? 'disabled' : '')}${btn('matchNo', 1, 'Not now', 'quiet')}</div>`);
+  if (sync.on()) { const c = sync.code(), s = sync.state(); if (qrOf[0] !== c) qrOf = [c, sync.qr(c)];
+    return box(`${guest ? '<p>This device is connected already.</p>' : ''}<p>${stuck() && TROUBLE[s] ? TROUBLE[s] : sync.busy() ? 'Matching…' : s === 'ok' ? 'Everything matches. Last time: ' + since(sync.at()) + '.' : 'Waiting for the internet. Everything is safe on this device.'}</p><div class="row">${btn('matchNow', 1, 'Match now', 'quiet')}${btn('matchStop', 1, 'Stop on this device', 'quiet')}</div>
+      <details id="md2" ${mt.first ? 'open' : ''}><summary>Add another device</summary><p>Point the camera of your other device at this code, then open the link.</p>${qrOf[1]}<p class="mut">It opens everything in your Nutshell, so only show it to your own devices.</p>${btn('matchCopy', 1, 'Copy it instead', 'quiet')}</details>`); }
+  return box(`<p>Your phone and tablet can match by themselves. They meet in a private place on your own GitHub. Everything is locked here first, so nobody can read it there, and nothing is sent until you connect.</p>
+      <details id="md3" ${mt.v || mt.no ? 'open' : ''}><summary>Connect my first device</summary><ol><li>${out('new?name=nutshell-sync&visibility=private', 'Make the private place')}. It’s filled in already, so just tap “Create repository”.</li><li>${out('settings/personal-access-tokens/new?name=Nutshell&description=Keeps+my+devices+the+same&expires_in=none&contents=write', 'Make a key')} that opens only that place: under “Repository access” choose “Only select repositories”, then nutshell-sync. Tap “Generate token” and copy it.</li><li>Paste it here. It stays on your devices.</li></ol>${no}${paste('Paste the key', 'Connect')}</details>
+      <details id="md4"><summary>Another one is connected already</summary><p>On that one, open The room, My devices, Add another device. Then scan the code with this one’s camera, or copy it there and paste it here.</p>${no}${paste('Paste the code', 'Match')}</details>`);
+}
 const M = () => ({ name: 'Noisette', owned: [], ...S.meta.den }), setM = o => put('meta', 'den', { ...M(), ...o });
 const day = k => S.days[k] || {}, setDay = (k, o) => put('days', k, { ...day(k), ...o });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -274,7 +312,7 @@ const V = {
     ${s1 ? tile('streak', tree(s1b), s1n ? esc(s1.t) : 'Streaks', inRow(s1n), pips(sk.filter(x => hit(x[0], T)).length, sk.length)) : tile('streak', 'grow1', 'Streaks', 'Grow one')}
     ${tile('later', 'later', 'Later', some ? `${some} kept safe` : 'Empty')}</div>
     <div class="pair">${ds.length ? `<div class="tile due"><button type="button" class="ck" data-a="takeAll" data-v="1" id="b-takeAll-1" aria-label="I took them"></button><a href="#supp"><span>Supplements</span><b>${esc(ds.map(s => s.t).join(', '))}</b></a></div>` : tile('supp', 'supp', 'Supplements', !supps().length ? 'Add mine' : nxs ? 'Next: ' + SLOT[nxs.w][0].toLowerCase() : d.supp?.length ? 'All taken' : 'None today')}
-    ${ev && !d.good && !low(d) ? tile('notes-good', 'good', 'Notebook', 'Something good?') : tile('notes', 'good', 'Notebook', buys().length ? buys().length + ' to buy' : d.good ? count(d.good.length, 'good things') : wishes().length ? wished() : 'Lists and joys')}</div>${stale() ? `<div class="supp">${pic('later')}<a href="#den-backup"><span>Once a month</span><b>Save a backup</b></a></div>` : ''}`; },
+    ${ev && !d.good && !low(d) ? tile('notes-good', 'good', 'Notebook', 'Something good?') : tile('notes', 'good', 'Notebook', buys().length ? buys().length + ' to buy' : d.good ? count(d.good.length, 'good things') : wishes().length ? wished() : 'Lists and joys')}</div>${stuck() ? `<div class="supp">${pic('later')}<a href="#den-devices"><span>My devices</span><b>Not matching right now</b></a></div>` : stale() ? `<div class="supp">${pic('later')}<a href="#den-backup"><span>${sync?.on() ? 'Now and then' : 'Once a month'}</span><b>Save a backup</b></a></div>` : ''}`; },
   today() { const T = T0(), k = dayk && dayk > T ? dayk : T, L = [...(k === T ? before() : []), ...items(k)].sort((x, y) => rank(x) - rank(y) || byTime(x, y)), dn = whole(k), weigh = L.reduce((n, t) => n + (t.e || 0), 0);
     return `<div class="days">${[...Array(7)].map((_, i) => { const x = add(T, i); return `<button type="button" id="d-${x}" data-a="day" data-v="${x}" aria-pressed="${x === k}" aria-label="${fmt(x, { weekday: 'long', day: 'numeric', month: 'long' })}">${fmt(x, { weekday: 'short' })}<b>${D(x).getDate()}</b></button>`; }).join('')}</div>
     ${k === T && weigh > hearts() ? `<p class="mut mid">This list costs ${nHearts(weigh)} and ${esc(M().name)} has ${hearts()}. What could wait?</p>` : ''}${L.length || dn.length ? `<ul>${L.map(t => thingRow(t, k)).join('')}${dn.map(x => doneRow(x, k)).join('')}</ul>` : `<div class="one"><h2>${k === T ? 'Nothing for today' : 'A free day'}</h2><p class="mut">It can stay that way.</p></div>`}`; },
@@ -372,13 +410,14 @@ const V = {
       return `<p class="mut">When you walk longer than 30 minutes, ${esc(m.name)} picks up a treasure every 10 minutes. ${n > 5 ? `All six ${now} treasures are here! New ones come with the next season.` : `${n} of 6 from this ${now} so far.`}</p><div class="shop finds6">${mine.map(([f, c]) => `<div><img src="${ART.url('find-' + f)}" alt=""><b>${label(f)}</b>${c > 1 ? `<small>${c} of them</small>` : ''}</div>`).join('')}${left.map(f => `<div><img class="who" src="${ART.url('find-' + f)}" alt=""><small>Still out there</small></div>`).join('')}</div>`; })()}</details>
     <details id="wk"><summary>What I did this week</summary>${[...Array(7)].map((_, i) => add(T0(), -i)).filter(k => whole(k).length).map(k => `<p><b>${cap(nice(k))}</b><br>${whole(k).map(y => esc(y.title)).join(', ')}</p>`).join('') || '<p class="mut">Finished things land here, for days when it feels like you did nothing.</p>'}</details>
     <details id="lk2"><summary>Colours and movement</summary><p class="mut">The room always follows the time of day, whatever you choose here.</p><div class="chips">${Object.entries(LOOK).map(([v, t]) => b('look', v, t, '', `aria-pressed="${look() === v}"`)).join('')}</div><p class="mut">Little movements in the room</p><div class="chips">${b('still', '', 'On', '', `aria-pressed="${!m.still}"`)}${b('still', 1, 'Off', '', `aria-pressed="${!!m.still}"`)}</div></details>
-    <details id="bk" ${a === 'backup' ? 'open' : ''}><summary>Backup</summary>${alone() ? '<p>Everything is saved on this device only, and nobody else can see it. There is no online copy, so save a file now and then.</p>' : ''}${mode === 'db' ? `<p>${kept === false ? 'Everything is saved in your Claude account. This browser doesn’t let me keep a second copy here.' : 'Everything is saved in your Claude account, and copied to this device by itself.'}</p>` : ''}<p>A backup file is your own extra copy, for a new phone or if you ever delete the app. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last file: ' + nice(m.bk) : 'No file yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
+    ${mates(a)}
+    <details id="bk" ${a === 'backup' ? 'open' : ''}><summary>Backup</summary>${sync?.on() ? '<p>Everything is saved on this device, and a locked copy is in your private place on GitHub. Only your own devices can open that one.</p>' : alone() ? '<p>Everything is saved on this device only, and nobody else can see it. There is no online copy, so save a file now and then.</p>' : ''}${mode === 'db' ? `<p>${kept === false ? 'Everything is saved in your Claude account. This browser doesn’t let me keep a second copy here.' : 'Everything is saved in your Claude account, and copied to this device by itself.'}</p>` : ''}<p>A backup file is your own extra copy, for a new phone or if you ever delete the app. It isn’t locked, so keep it somewhere private.</p><p class="mut">${m.bk ? 'Last file: ' + nice(m.bk) : 'No file yet'}</p><div class="row">${dl?.save || !window.claude ? b('backup', 1, 'Save a backup file', 'pri') : ''}${b('bkText', 1, 'Copy it as text')}</div>
       <details id="bk2"><summary>Bring a backup back</summary><p class="mut">This adds what’s missing. What you have now stays as it is.</p><label class="file">Choose the file<input type="file" id="bkf" accept=".json,application/json"></label><form data-f="back"><textarea name="v" class="field" rows="2" aria-label="Or paste the text" placeholder="Or paste the text here"></textarea><button class="sec">Bring it back</button></form></details></details>
     <details id="nm"><summary>My squirrel’s name</summary>${field('name', 'Name', 'Save', `value="${esc(m.name)}"`)}</details>`; },
 };
 const TITLE = { today: 'Today', thing: 'One thing', me: 'How I am', look: 'Looking back', care: 'Tonight', plan: 'My evenings', supp: 'Supplements', timer: 'Timer', walk: 'Walk', streak: 'Streaks', study: 'Studying', hobby: 'Hobbies', later: 'Later', jar: 'Happy jar', notes: 'Notebook', treats: 'Treats', den: 'The room' };
 // outside Claude the backup file is the only safety net, so after a week of entries, and then monthly, home shows one quiet line about it
-const alone = () => open && !window.claude, stale = () => alone() && Object.keys(S.days).length > 6 && (!M().bk || gap(M().bk, T0()) > 30);
+const alone = () => open && !window.claude, stale = () => alone() && Object.keys(S.days).length > 6 && (!M().bk || gap(M().bk, T0()) > (sync?.on() ? 90 : 30));
 const LOOK = { dark: 'Dark', light: 'Light', auto: 'Same as my phone' }, look = () => LOOK[M().look] ? M().look : 'dark';
 let view = 'home', arg = '', hov = 13, nutsWas = null;
 const parts = () => { const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('-'), v = i < 0 ? h : h.slice(0, i); return TITLE[v] ? [v, i < 0 ? '' : h.slice(i + 1)] : ['home', '']; };
@@ -460,12 +499,12 @@ function munch(first) {
   at(4700, end);
 }
 function crumbs(col) { const g = $('eater'); if (!g) return; for (let i = 0; i < 5; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), x = Math.random() * 44 - 22; for (const [k, v] of Object.entries({ cx: x, cy: -84, r: 1.6 + Math.random() * 1.6, fill: col })) c.setAttribute(k, v); g.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * .5}px,${50 + Math.random() * 28}px)`, opacity: 0 }], { duration: 620 + i * 60, easing: 'ease-in' }).onfinish = () => c.remove(); } }
-function route() { const was = view + arg; const [v, a] = parts(); if (view !== 'thing') last = view === 'home' ? '' : view + (arg ? '-' + arg : ''); view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (v !== 'timer') tfor = null; yum = ''; eating = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); }
+function route() { door(); const was = view + arg; const [v, a] = parts(); if (view !== 'thing') last = view === 'home' ? '' : view + (arg ? '-' + arg : ''); view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (v !== 'timer') tfor = null; yum = ''; eating = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); if (v === 'den' && a) $(a === 'devices' ? 'md' : 'bk')?.scrollIntoView(); }
 const report = () => { const T = today(); return ['My last 14 days, self-logged', nights(14) && 'Average: ' + nights(14), ...[...Array(14)].map((_, i) => add(T, i - 13)).map(k => { const d = day(k), a = [!d.slp && d.bed && d.wake && `asleep ${d.bed} to ${d.wake}`, words(k), whole(k).length && 'done: ' + whole(k).map(x => x.title).join(', '), d.good && 'good things: ' + d.good.map(x => x.v).join(', '), d.note && 'note: ' + d.note].filter(Boolean); return a.length ? `${fmt(k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${a.join('; ')}` : ''; }).filter(Boolean)].join('\n'); };
 
 /* ---------- changing things, always with undo ---------- */
-let undoFn, tt;
-function toast(t, undo) { clearTimeout(tt); undoFn = undo; $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" data-a="undo">Undo</button>' : '<span style="width:8px"></span>'}`; $('toast').hidden = false; tt = setTimeout(() => $('toast').hidden = true, 8000); }
+let undoFn, undoAt = null, tt;
+function toast(t, undo) { clearTimeout(tt); undoFn = undo; undoAt = undo && sync?.on() ? { came, s: copyOf(S) } : null; $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" data-a="undo">Undo</button>' : '<span style="width:8px"></span>'}`; $('toast').hidden = false; tt = setTimeout(() => $('toast').hidden = true, 8000); }
 const copyOf = x => x ? JSON.parse(JSON.stringify(x)) : null;
 function act(text, touched, fn) {
   const was = touched.map(([k, i]) => [k, i, copyOf(S[k][i])]), n0 = earned(), h0 = hearts(); fn(); const { seven, gifts } = settle(), n = earned() - n0, h = hearts() - h0;
@@ -504,7 +543,13 @@ function note(w, L) { L = (w === 'buy' ? L.flatMap(x => x.split(/,(?!\d)/)) : L)
 const out1 = (w, id) => setCfg(w, { list: (cfg(w).list || []).filter(x => x.id !== id) }), jot = w => o => { note(w, [o.v]); if (w !== 'good') document.querySelector('main form.add input')?.focus(); };
 const drop = (kind, id, msg) => { const was = cfg(kind).list || (kind === 'hobbies' ? HOB : []); setCfg(kind, { list: was.filter(x => x.id !== id) }); render(); toast(msg, () => { setCfg(kind, { list: was }); render(); }); };
 const A = {
-  retry: () => [...dirty].forEach(flush), mendYes: () => { const c = ls.get(CP); bar(); minding = true; unpack(JSON.stringify(c)); }, mendNo: () => { bar(); minding = true; keep(); }, undo: () => { undoFn?.(); $('toast').hidden = true; }, close: () => $('tdlg').close(),
+  retry: () => [...dirty].forEach(flush), mendYes: () => { const c = ls.get(CP); bar(); minding = true; unpack(JSON.stringify(c)); }, mendNo: () => { bar(); minding = true; keep(); }, undo: () => {
+    const u = undoAt; undoAt = null; $('toast').hidden = true; if (!u || u.came === came) return void undoFn?.();
+    const now = copyOf(S); Object.assign(S, copyOf(u.s)); undoFn?.(); Object.assign(S, sync.combine(u.s, now, copyOf(S))); ls.set(LS, S); sync.soon(); render();      // something came in from another device since: that stays
+  },
+  matchNow: () => { sync.run(); render(); }, matchYes: () => joinIn(guest), matchNo: () => { guest = null; mt = {}; render(); },
+  matchCopy: async () => { try { await navigator.clipboard.writeText(sync.code()); toast('Copied. Paste it in Nutshell on your other device.'); } catch { toast('Copying was blocked here, sorry.'); } },
+  matchStop: () => { const c = sync.code(); sync.stop(); mt = {}; render(); toast('Stopped here. Everything stays on this device.', () => joinIn(c)); }, close: () => $('tdlg').close(),
   day: v => { dayk = v; render(); }, done: v => { const [id, k] = two(v); if (view === 'thing') { const to = up(); finish(id, k); go(to); } else finish(id, k); }, edit: v => form(...two(v)),
   when: v => { $('tdate').value = v; if (!v) $('ttime').value = ''; chips(); }, notime: () => { $('ttime').value = ''; chips(); },
   undone: v => { const [k, t] = two(v), x = day(k).done.find(y => String(y.t) === t); act('Back on the list.', [['days', k], ['tasks', x.id]], () => { setDay(k, { done: day(k).done.filter(y => y !== x) }); if (x.task && !S.tasks[x.id]) put('tasks', x.id, x.task); }); },
@@ -583,7 +628,7 @@ const F = {
   tlen: o => A.tlen(Math.max(1, Math.min(180, Math.round(+o.v) || 10))),
   streak: o => { const L = streaks(), was = L.find(x => x.id === o.id), t = o.v || SRC()[o.src]?.[0]; if (!t) return toast('Give it a name first.'); const s = { id: was?.id || uid(), t, src: o.src, n: +o.n || 5 }; setCfg('streaks', { list: was ? L.map(x => x === was ? s : x) : [...L, s] }); if (was) setSub(''); else go('streak'); },
   hobby: o => { const g = Math.max(1, Math.min(999, +o.goal || 1)); if (o.id) { const h = hobby(o.id), k = T0(), x = day(k).hob?.[o.id]; if (x) { if (h.unit !== o.unit) { const hob = { ...day(k).hob }; delete hob[o.id]; setDay(k, { hob }); } else setDay(k, { hob: { ...day(k).hob, [o.id]: { ...x, g } } }); } setHobby(o.id, { t: o.v, goal: g, unit: o.unit }); setSub(''); } else { const id = uid(); setCfg('hobbies', { list: [...hobbies(), { id, t: o.v, pic: o.pic, unit: o.unit, goal: g }] }); go('hobby-' + id); } },
-  back: (o, f, el) => { el.reset(); unpack(o.v); },
+  back: (o, f, el) => { el.reset(); unpack(o.v); }, match: o => joinIn(o.v),
   sleep: o => { const k = T0(), first = !checked(day(k)), to = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0))), slp = to(o.h, 23) * 60 + to(o.m, 59) || null, score = to(o.s, 100) || null; setDay(k, { slp, score, bed: null, wake: null }); if (first && checked(day(k))) toast('Checked in. +3 hazelnuts'); A.next('sleep'); },
   plan: (o, f) => { const was = cares().find(c => c.id === o.id), q = readFreq(f, was); if (!q) return; const c = { id: o.id || uid(), t: o.v, note: (o.note || '').trim(), ...q }; setCfg('care', { list: was ? cares().map(x => x === was ? c : x) : [...cares(), c] }); go('plan'); },
 };
@@ -607,7 +652,7 @@ setInterval(() => { if (!document.hidden) render(); }, 20000); setInterval(tick,
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ what: $('what').value, hash: location.hash, dayk, dlg: $('tdlg').open ? { eid, eday, v: Object.fromEntries(FI.map(i => [i, $(i).value])) } : null }));
 function boot(d) {
-  $('what').value = d?.what || ls.get(LS + '-draft') || ''; dayk = d?.dayk || null; if (d?.hash && !location.hash) location.hash = d.hash; [view, arg] = parts(); render();
+  $('what').value = d?.what || ls.get(LS + '-draft') || ''; dayk = d?.dayk || null; if (d?.hash && !location.hash) location.hash = d.hash; door(); [view, arg] = parts(); render();
   const wait = setInterval(() => { if (!open) return; clearInterval(wait); if (d?.dlg) form(d.dlg.eid, d.dlg.eday, d.dlg.v); }, 100);
   connect();
 }
