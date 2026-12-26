@@ -2,6 +2,7 @@
 import sys, os, numpy as np
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(__file__))
+from svgelements import Path
 from brush import Sheet, E, G, INK, rgb, PAPER, points
 OUT = os.path.join(os.path.dirname(__file__), '..', 'img')
 FUR, FURD, PINK, ROSE, DARK = '#e59250', '#b05a30', '#f3a3a0', '#d9667a', '#33191f'
@@ -92,20 +93,21 @@ def curl(s):
     for x, y, k in ((22, -122, .8), (42, -141, 1.1), (68, -166, 1.5)): s.line(f'M{x} {y}h{11*k}l{-10*k} {13*k}h{11*k}', 2.3 * k ** .5, col='#fff4e6', light=False, a=.95)
 
 # ---- the room ----
-def bg(s):
-    wall = 'M-800 0H1600V332H-800Z'; s.a[:] = 1
+def bg(s, up=0):      # up: how much higher the ceiling hangs, for tablets held sideways; above it there is only earth
+    lift = lambda d: (Path(d) * f'translate(0 {-up})').d(); wall = f'M-800 {-up}H1600V332H-800Z'; s.a[:] = 1
     s.wash(wall, '#d98591', k=1, edge=0, vary=.32, pool=(0, .1)); s.wash('M-800 200H1600V332H-800Z', '#c96f7f', k=.5, edge=0, soft=30, vary=.5)
-    light = np.exp(-(((np.arange(s.W) / s.S + s.x - 330) / 330) ** 2))[None, :] * np.exp(-(((np.arange(s.H) / s.S + s.y - 230) / 170) ** 2))[:, None]
+    light = np.exp(-(((np.arange(s.W) / s.S + s.x - 330) / 330) ** 2))[None, :] * np.exp(-(((np.arange(s.H) / s.S + s.y - 230 + up * .3) / (170 + up * .5)) ** 2))[:, None]
     s.c = s.c + (rgb('#ffe3c4') - s.c) * (.34 * light * (1 + .25 * s.n(30)))[..., None].clip(0, 1)
     r = np.random.default_rng(4)                                                                                  # hand-painted sprigs, like old wallpaper
-    for j, y in enumerate(range(78, 326, 62)):
+    for j, y in enumerate(range(78 - up // 62 * 62, 326, 62)):
         for x in range(-780 + (j % 2) * 48, 1600, 96):
             x2, y2 = x + r.normal(0, 5), y + r.normal(0, 4)
             for a, b, c, d in ((-7, -5, -13, -13), (7, -8, 13, -16), (0, -12, 0, -23)): s.wash(f'M{x2+a*.2} {y2+b*.4}Q{x2+a-4} {y2+b-6} {x2+c} {y2+d}Q{x2+a+5} {y2+b} {x2+a*.2} {y2+b*.4}Z', '#c25f74', k=.55, edge=.3)
             s.line(f'M{x2} {y2+7}q1-8 0-14', .8, col='#b04f66', a=.55); s.wash(E(x2 + 11, y2 + 2, 2.6), '#ffd9b0', k=.1)
     roof = 'M-800-10H1600V34Q1500 12 1370 30T1130 24 960 36 800 20Q700 46 590 24T370 28 170 20 0 34Q-120 14-260 32T-520 22-800 36Z'
+    if up: roof = lift(roof.replace('M-800-10H1600V34', 'M-800-900H1600V34'))
     m = s.mask(roof, amp=2.5); s.base(None, m=m); s.wash(roof, '#a5566a', k=1.15, m=m, vary=.14, edge=.4); s.line(roof, 1.6, a=.7, lost=.3)
-    for d in ('M98 22q8 28-7 46 8 8 2 18', 'M494 26q-8 34 12 52 6 14-2 36', 'M-210 26q10 26-4 52', 'M940 30q10 30-6 58', 'M1180 24q-8 26 6 44', 'M-430 24q-6 24 6 40', 'M500 60q-10 6-12 16', 'M94 48q9 3 12 12'): s.line(d, 3.6, col='#8d4458', light=False, a=.85)
+    for d in ('M98 22q8 28-7 46 8 8 2 18', 'M494 26q-8 34 12 52 6 14-2 36', 'M-210 26q10 26-4 52', 'M940 30q10 30-6 58', 'M1180 24q-8 26 6 44', 'M-430 24q-6 24 6 40', 'M500 60q-10 6-12 16', 'M94 48q9 3 12 12'): s.line(lift(d) if up else d, 3.6, col='#8d4458', light=False, a=.85)
     fl = 'M-800 330H1600V980H-800Z'; m = s.mask(fl, amp=.6); s.base(None, m=m); s.wash(fl, '#b67a58', k=1.05, m=m, edge=.1, vary=.35, pool=(0, .25))
     ys = [330, 362, 400, 446, 500, 566, 646, 740, 850, 980]
     for i in range(9):
@@ -268,13 +270,13 @@ from gifts import GIFTS
 from finds import FINDS
 from treats import TREATS
 from lists import LISTS
-JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-drowsy': (PET, 2, lambda s: sit(s, 1)), 'squirrel-sleep': (PET, 2, curl), 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg),
+JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-drowsy': (PET, 2, lambda s: sit(s, 1)), 'squirrel-sleep': (PET, 2, curl), 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg), 'bg-tall': ((-300, -640, 1400, 1340), 1.3, lambda s: bg(s, 210)),
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
   **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, side, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS, **FINDS, **TREATS, **LISTS, 'squirrel-eat1': (PET, 2, lambda s: sit(s, 2, 1)), 'squirrel-eat2': (PET, 2, lambda s: sit(s, 2, 2)), 'squirrel-paws': (PET, 2, arms),
   'lights': ((0, 16, 800, 96), 2, lights), 'tea': ((536, 264, 164, 140), 2, tea), 'fern': ((4, 236, 176, 168), 2, fern), 'rug': ((148, 358, 504, 86), 1.6, rug), 'quilt': ((264, 340, 272, 110), 2, quilt), 'shelf': ((562, 134, 210, 104), 2, shelf), 'lamp': ((590, 200, 264, 256), 2, lamp), 'record': ((158, 252, 118, 140), 2, record), 'moon': ((240, 0, 124, 158), 2, moon), 'snail': ((524, 358, 120, 80), 2, snail), 'nut': ((0, 0, 32, 32), 4, nut),
   **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, timer=i_timer, home=i_home, people=i_people, beauty=i_beauty).items()}}
 def job(n):
-    box, S, f = JOBS[n]; s = Sheet(box, S, n); big = n == 'bg' or n[:5] == 'woods'; s.k = .11 if big else .14 if n[:3] in ('sky', 'hil') else .2; f(s)
+    box, S, f = JOBS[n]; s = Sheet(box, S, n); big = n[:2] == 'bg' or n[:5] == 'woods'; s.k = .11 if big else .14 if n[:3] in ('sky', 'hil') else .2; f(s)
     if n[:5] == 'woods': s.c, s.a, s.gr = (np.concatenate([x, x[:, ::-1]], 1) for x in (s.c, s.a, s.gr))      # followed by its own mirror image, so it can scroll forever
     s.save(f'{OUT}/{n}.webp', 66 if big else 80); return n
 if __name__ == '__main__':

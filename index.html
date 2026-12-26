@@ -35,6 +35,7 @@ claude-header{display:flex;align-items:center;gap:6px;height:52px;padding:0 16px
 #scene::after{content:"";position:absolute;inset:auto 0 -1px;height:16px;background:var(--bg) var(--paper);-webkit-mask:var(--e) 0 100%/640px 16px repeat-x;mask:var(--e) 0 100%/640px 16px repeat-x;--e:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 16' preserveAspectRatio='none'%3E%3Cpath d='M0 8C50 3 90 4 140 8S230 12 280 8 370 3 420 7 500 12 550 9 610 8 640 8V16H0Z'/%3E%3C/svg%3E")}
 .dim{fill:transparent}.dim.dawn{fill:rgb(90 31 64/12%)}.dim.dusk{fill:rgb(58 20 64/30%)}.dim.night{fill:rgb(29 12 36/55%)}
 .hp{position:absolute;left:12px;bottom:30px;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:18px;background:rgb(41 19 26/72%);color:#fff;font-weight:700;font-size:15px;line-height:1.4}.hp img{width:24px;height:24px}.hp .bar{width:56px;height:8px;border-radius:4px;background:rgb(255 255 255/22%);overflow:hidden}.hp .bar i{display:block;height:100%;border-radius:4px;background:#f391aa}
+.woods .mist{display:none}
 /* the woods: everything is measured in scene heights (--H), and both strips repeat every 3.6 of them */
 .woods{height:calc(var(--H) - 26px)}.woods .ly{position:absolute;inset:0 auto 0 0;width:calc(100% + var(--H)*3.6);background:0 0/auto 100% repeat-x;animation:ly 44s linear infinite paused;will-change:transform}.woods .near{animation-duration:10s}@keyframes ly{to{transform:translateX(calc(var(--H)*-3.6))}}
 .woods .run{position:absolute;bottom:10.5%;left:calc(50% - var(--H)*.414);width:calc(var(--H)*.702);height:calc(var(--H)*.387);opacity:0}.woods .run>div,.woods .run img,.woods .sit img{position:absolute;inset:0;width:100%;height:100%}.woods .ly img{position:absolute}.woods .r2{opacity:0}.woods .sit{position:absolute;bottom:8.4%;left:calc(50% - var(--H)*.179);width:calc(var(--H)*.46);aspect-ratio:288/272}
@@ -123,6 +124,23 @@ dialog textarea,dialog select,dialog input{width:100%;font:inherit;font-size:17p
 .four2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.four2 button{background:var(--soft);border-radius:16px;min-height:52px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three button{background:none;border:2px solid var(--line);border-radius:16px;min-height:48px;padding:6px 2px;font-size:15px}.four2 button:first-child{background:var(--berry);color:var(--onb)}
 @media(max-width:379px){#add{font-size:16px;padding:8px}#jarb{font-size:15px;gap:4px;padding:4px 10px 4px 6px}#jarb img{width:30px;height:30px}}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr);gap:14px}.pair{gap:14px;margin-top:14px}}.tiles.list{grid-template-columns:1fr;max-width:460px;margin:0 auto}
+/* a tablet held upright: the same calm layout, only bigger */
+@media(min-width:600px) and (min-height:900px) and (orientation:portrait){
+#scene{--R:min(55vw,28vh);--H:calc(var(--R) + 26px)}svg.art{height:var(--R);max-height:none}
+claude-header{zoom:1.15}main,#foot,dialog,#toast{zoom:1.12}.tiles{grid-template-columns:1fr 1fr;gap:10px}.pair{gap:10px;margin-top:10px}.one:not(.short){padding-top:5vh}
+}
+@media(min-width:760px) and (min-height:1120px) and (orientation:portrait){#scene{--R:min(55vw,33vh)}main,#foot,dialog,#toast{zoom:1.22}}
+/* a tablet held sideways, or a computer: she stays on the left, with the way to write things down; the screens are on the right */
+@media(min-width:900px) and (min-height:560px) and (orientation:landscape){
+:root{--W:47vw;--mid:calc((var(--W) - 18px)/2)}
+body{display:grid;grid-template-columns:var(--W) minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100vh}claude-header{grid-area:1/1/2/3}#bar{grid-area:2/1/3/3}
+#scene{--P:calc(100vh - 170px);--H:calc(min(var(--W)*.77,var(--P)) + 26px);grid-area:3/1;position:sticky;top:18px;align-self:start;height:var(--P);margin:18px 0 0 18px;padding:0;border-radius:28px}#scene::after{display:none}svg.art{height:100%;max-height:none}#scene.close svg.art{transform:scale(1.35);transform-origin:52% 78%}.hp{left:16px;bottom:16px}
+#scene .woods{position:absolute;inset:auto 0 0}.woods .ly::before{content:"";position:absolute;inset:auto 0 100%;height:100%;background:inherit;transform:scaleY(-1)}.woods .glow::before{display:none}.woods .mist{display:block;position:absolute;inset:-100% 0 88%;background:linear-gradient(color-mix(in srgb,#fff 30%,var(--mist)),var(--mist) 70%,transparent)}.woods i.dim{top:-100%}
+main{grid-area:3/2;width:100%;max-width:760px;padding:14px 28px 40px}.tiles{grid-template-columns:1fr 1fr;gap:10px}.pair{gap:10px;margin-top:10px}.one:not(.short){padding-top:7vh}
+#foot{inset:auto auto 0 0;width:var(--W);padding:12px 0 18px 18px}#toast{left:calc(var(--W) + (100% - var(--W))/2);max-width:calc(100% - var(--W) - 40px);bottom:24px}
+}
+@media(min-width:1150px) and (min-height:700px) and (orientation:landscape){main,#foot,dialog,#toast{zoom:1.1}#foot{width:calc(var(--W)/1.1)}#scene{--P:calc(100vh - 176px)}}
+@media(min-width:1700px) and (min-height:900px) and (orientation:landscape){main,#foot,dialog,#toast{zoom:1.3}#foot{width:calc(var(--W)/1.3)}#scene{--P:calc(100vh - 190px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
