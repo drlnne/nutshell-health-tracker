@@ -1,7 +1,7 @@
 """Presents: things Noisette wears, small seasonal finds for the room, and everything for the clearing in the woods."""
 import numpy as np
 from brush import E
-from woods import At, blob, pine
+from woods import HEAD, At, blob, pine
 
 # ---- things to wear, drawn where her head and feet are when she sits; `run` puts them on the running squirrel ----
 def scarf(s, tail=True):
@@ -28,9 +28,15 @@ def boots(s):
     for x in (-24, 24): t = At(s, f'translate({x} 0)'); boot(t); t.fill('M-13-28H13V-21H-13Z', '#fbe3b0', 1.3, k=.8); t.line('M-19-1H19', 2, col='#8a5418', light=False)
 def boots_run(s, i):
     side = 'M-9-21H9V-10C17-10 22-5 21 2H-11C-12-6-9-13-9-21Z'
-    for t in (('translate(29 -1) scale(.8)', 'translate(-5 1) scale(.95)', 'translate(43 1) scale(.85)') if i == 1 else ('translate(-80 -22) rotate(66) scale(.75)', 'translate(82 -30) rotate(-78) scale(.75)', 'translate(-82 -14) rotate(68) scale(.9)', 'translate(89 -20) rotate(-80) scale(.85)')):
+    for t in (('translate(29 -1) scale(.8)', 'translate(-5 1) scale(.95)', 'translate(43 1) scale(.85)') if i == 1 else ('translate(-91 -19) rotate(66) scale(.75)', 'translate(93 -30) rotate(-80) scale(.75)', 'translate(-96 -7) rotate(68) scale(.9)', 'translate(102 -18) rotate(-80) scale(.85)')):
         T = At(s, t); boot(T, side); T.fill('M-11-24H11V-18H-11Z', '#fbe3b0', 1.3, k=.8); T.line('M-10-1H20', 2, col='#8a5418', light=False)
-HEAD = {1: 'translate(58 3) scale(.74)', 2: 'translate(66 6) scale(.74)'}
+# the same clothes seen from the side, for running: the scarf flies behind her
+def scarf_side(s):
+    m = s.fill('M-46-100C-66-112-84-92-112-104L-116-84C-92-74-74-92-52-80Z', '#cf4d63', 1.6, k=1.05); s.wash('M-50-86C-74-94-92-76-116-86L-116-84C-92-74-74-92-52-80Z', '#8f2c46', k=.5, clip=m, soft=1.2); s.lines(['M-70-103l-2 17', 'M-86-99l-2 17', 'M-101-101l-3 18'], 2.2, col='#fbe3d0', a=.95, light=False); s.lines([f'M{-113-i} {-102+i*5}l-7 {-1+i*.6}' for i in range(4)], 1.4, col='#8f2c46', light=False)
+    m = s.fill('M-56-108C-44-90-16-80 24-82 32-78 32-68 26-65-12-60-50-72-62-94-64-102-62-108-56-108Z', '#dd5f74', 1.8, k=1.05); s.wash('M-62-94C-50-72-12-60 26-65L30-72C-8-68-40-78-58-98Z', '#8f2c46', k=.5, clip=m, soft=1.6); s.lines(['M-46-97l-7 13', 'M-32-89l-5 15', 'M-16-84l-3 17', 'M0-82l-1 18', 'M15-82l1 17'], 2.2, col='#fbe3d0', a=.9, light=False)
+def glasses_side(s):
+    s.line('M14-131L-24-141', 3, col='#5b2f3a', light=False); s.tint(E(31, -128, 16.5, 18), '#dff1f4', .16, .5); s.line(E(31, -128, 16.5, 18), 3.2, col='#5b2f3a', lost=0); s.tint('M20-136q4-7 11-8l1 3q-6 1-9 7Z', '#ffffff', .75, .4); s.line('M47-131l6 3', 3, col='#5b2f3a', light=False)
+SIDE = dict(scarf=scarf_side, glasses=glasses_side, beret=lambda s: beret(At(s, 'translate(3 -21) rotate(10 0 -170) scale(.9)')), crown=lambda s: crown(At(s, 'translate(-4 -2) rotate(-7 0 -120)')))
 PET, RUN = (-112, -242, 288, 272), (-230, -200, 390, 215)
 WEAR = dict(scarf=(scarf, (-58, -96, 116, 78)), beret=(beret, (-58, -222, 116, 72)), crown=(crown, (-64, -194, 128, 66)), glasses=(glasses, (-62, -152, 124, 52)), boots=(boots, (-50, -34, 100, 42)))
 
@@ -90,4 +96,4 @@ def hedgehog(s):
 BOX = dict(wtree=(100, 316, 100, 148), blossom=(100, 325, 100, 139), sunflower=(100, 325, 100, 139), pumpkins=(98, 385, 106, 79), birdhouse=(325, 170, 100, 270), bench=(-330, 336, 206, 120), lanterns=(-446, 216, 136, 226), campfire=(140, 346, 130, 118), hedgehog=(250, 388, 102, 66))
 GIFTS = {**{n: (b, 2, f) for (n, b), f in zip(BOX.items(), (wtree, blossom, sunflower, pumpkins, birdhouse, bench, lanterns, campfire, hedgehog))},
     **{f'wear-{n}': (b, 3, f) for n, (f, b) in WEAR.items()}, **{f'wear-{n}-sit': (PET, 2, f) for n, (f, b) in WEAR.items()},
-    **{f'wear-{n}-run{i}': (RUN, 2, (lambda s, i=i: boots_run(s, i)) if n == 'boots' else (lambda s, f=f, i=i: f(At(s, HEAD[i])))) for n, (f, b) in WEAR.items() for i in (1, 2)}}
+    **{f'wear-{n}-run{i}': (RUN, 2, (lambda s, i=i: boots_run(s, i)) if n == 'boots' else (lambda s, n=n, i=i: SIDE[n](At(s, HEAD[i])))) for n, (f, b) in WEAR.items() for i in (1, 2)}}

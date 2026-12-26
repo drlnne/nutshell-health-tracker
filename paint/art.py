@@ -29,7 +29,7 @@ def earpath(cx, cy, k, q, dx=0, dy=0): return lambda v: (lambda u: f'M{u[0][0]} 
 def hairs(s, ds, col='#8a3f20', w=1): s.lines(ds, w, col=col, a=.75)
 def tail(s, d, shade, glow, strokes, split):
     f = fluffy(d, split); m = s.fill(f, FUR, 1.9, k=1.12); s.wash(shade, FURD, k=.7, clip=m, soft=2.5); s.tint(glow, '#ffd9a8', .5, 5, clip=m); hairs(s, strokes, w=1.1)
-def face(s, lids):
+def face(s, lids, mouth=0):                                      # lids: 0 open, 1 closed, 2 smiling; mouth: 0 at rest, 1 open wide, 2 full cheeks
     for q in (1, -1): ear(s, earpath(0, -126, 1, q))
     for q in (-1, 1): s.fill(f'M{q*48}-120Q{q*60}-113 {q*70}-112 {q*65}-105 {q*61}-103 {q*66}-101 {q*68}-98 {q*61}-91 {q*54}-90L{q*40}-88Z', FUR, 1.5)
     m = s.fill(HEAD, FUR, 2); s.wash('M34-162C62-146 66-112 48-94 36-82 18-80 4-80 40-96 46-134 34-162Z', FURD, k=.5, clip=m, soft=1.8)
@@ -37,26 +37,43 @@ def face(s, lids):
     hairs(s, ['M-8-170q-1 7-4 12', 'M0-172q0 8 0 13', 'M8-170q1 7 4 12', 'M-46-150q-3 4-4 8', 'M46-150q3 4 4 8'])
     cheeks = 'M-54-105C-42-118-14-117 0-105 14-117 42-118 54-105 47-88 24-80 0-80S-47-88-54-105Z'
     s.base(cheeks); s.wash(cheeks, '#f9e3c4', k=.6, edge=.2)
+    if mouth == 2:
+        for q in (-1, 1): s.base(E(q * 34, -97, 22, 16)); s.wash(E(q * 34, -97, 22, 16), '#f9e3c4', k=.6, edge=.2); s.line(f'M{q*11}-94Q{q*20}-78 {q*38}-80 {q*52}-82 {q*57}-94', 1.5, light=False)
     for x in (-42, 42): s.wash(E(x, -104, 11, 8), '#ef8f90', k=.85, edge=.1, soft=1.6)
     for x in (-27, 27): s.tint(E(x, -127, 17.5, 18), '#ffeeda', .75, 1.2)
     for x in (-27, 27):
-        if lids: s.line(f'M{x-12}-127q12 11 24 0', 2.6, col=DARK, light=False); s.lines([f'M{x-9}-121l-3 4', f'M{x+9}-121l3 4'], 1.2, col=DARK)
+        if lids == 2: s.line(f'M{x-12}-120q12-15 24 0', 3, col=DARK, light=False)
+        elif lids: s.line(f'M{x-12}-127q12 11 24 0', 2.6, col=DARK, light=False); s.lines([f'M{x-9}-121l-3 4', f'M{x+9}-121l3 4'], 1.2, col=DARK)
         else:
             s.base(E(x, -126, 12.5, 13.5)); s.wash(E(x, -126, 12.5, 13.5), DARK, k=1.5, edge=.2, vary=.15); s.tint(f'M{x-8.5}-122Q{x}-107 {x+8.5}-122 {x}-115 {x-8.5}-122Z', '#b0664c', .75, .9)
             s.tint(E(x - 4, -131, 4.8, 5.2), '#fffaf2', 1, .25); s.tint(E(x + 4.5, -120.5, 2, 2), '#fffaf2', .9, .2)
     s.line(f'M-38-146q8-6 17-4', 1.3, col='#8f5426'); s.line(f'M38-146q-8-6-17-4', 1.3, col='#8f5426')
-    s.fill('M-5-95Q0-93 5-95L4.500-87Q2.500-85.500 .3-87-2-85.500-4.500-87Z', '#fffaf0', 1, k=.15); s.line('M0-94v6', .7, light=False)
-    s.fill('M-7.500-112Q0-116 7.500-112 6-103 0-102.500-6-103-7.500-112Z', '#cf5a68', 1.2, k=1.1); s.line('M0-102q0 5-1 7M-11-95q6 5 11 0 5 5 11 0', 1.5, light=False)
+    if mouth == 1: s.fill('M-9-97Q0-93 9-97 10-84 0-82-10-84-9-97Z', '#8f3040', 1.5, k=1.15); s.tint(E(0, -85.5, 5, 2.6), '#ef8f90', .9, .8)
+    if mouth < 2: s.fill('M-5-95Q0-93 5-95L4.500-87Q2.500-85.500 .3-87-2-85.500-4.500-87Z', '#fffaf0', 1, k=.15); s.line('M0-94v6', .7, light=False)
+    else: s.line('M-6-92q3 3 6 0 3 3 6 0', 1.6, light=False)
+    s.fill('M-7.500-112Q0-116 7.500-112 6-103 0-102.500-6-103-7.500-112Z', '#cf5a68', 1.2, k=1.1); s.line('M0-102q0 5-1 7' + ('M-11-95q6 5 11 0 5 5 11 0' if not mouth else ''), 1.5, light=False)
     s.lines(['M-46-99Q-62-103-78-103', 'M-46-94Q-62-93-76-88', 'M46-99Q62-103 78-103', 'M46-94Q62-93 76-88'], .8, a=.7)
-def sit(s, lids):
+def side(s, lids=0):                                              # her head from the side, looking to the right, for running
+    ear(At(s, 'rotate(-13 6 -150)'), earpath(48, -127, .92, 1)); ear(At(s, 'rotate(-17 -20 -150)'), earpath(23, -124, 1, 1))
+    s.fill('M-44-118Q-58-113-68-110-64-104-59-102-65-99-68-95-60-90-52-90-54-85-54-80-44-80-30-86Z', FUR, 1.5)
+    d = 'M-6-172C18-173 36-162 46-146 52-137 61-131 69-125 76-120 77-112 71-107 65-100 55-94 45-88 33-81 16-79 0-79-30-79-50-92-56-111-62-137-44-171-6-172Z'
+    m = s.fill(d, FUR, 2); s.wash('M-6-172C-44-171-62-137-56-111-50-92-30-79 0-79-26-92-40-112-36-134-32-154-20-164-6-172Z', FURD, k=.5, clip=m, soft=2.4); s.wash('M8-172C28-168 40-156 46-146 54-135 62-130 70-124L62-122C48-130 34-150 8-172Z', FURD, k=.45, clip=m, soft=1.8)
+    hairs(s, ['M-20-166q6 3 9 9', 'M-34-158q6 4 8 10', 'M-46-128q3 6 3 12'])
+    c = 'M73-109C64-113 54-112 47-108 34-116 10-114-2-102-2-90 12-81 26-81 44-86 62-96 71-106Z'; s.base(c); s.wash(c, '#f9e3c4', k=.6, edge=.2, clip=m); s.wash(E(12, -103, 11, 8), '#ef8f90', k=.85, edge=.1, soft=1.6, clip=m)
+    s.tint(E(29, -129, 16.5, 18), '#ffeeda', .75, 1.2, clip=m); s.base(E(30, -128, 11.5, 13.5)); s.wash(E(30, -128, 11.5, 13.5), DARK, k=1.5, edge=.2, vary=.15); s.tint('M23-124Q31-109 39-125 32-117 23-124Z', '#b0664c', .75, .9); s.tint(E(33, -133, 4.6, 5.2), '#fffaf2', 1, .25); s.tint(E(26, -122.5, 2, 2), '#fffaf2', .9, .2)
+    s.line('M20-148q8-5 16-1', 1.3, col='#8f5426'); s.fill('M58-103L65-105 64.500-95 59-95Z', '#fffaf0', 1, k=.15); s.fill('M64-121Q71-125 77-118 77-111 70-110 64-113 64-121Z', '#cf5a68', 1.2, k=1.1); s.line('M69-110q-1 6-7 7-8 2-14-3', 1.5, light=False)
+    s.lines(['M52-106Q64-99 80-99', 'M50-103Q62-93 74-88', 'M48-101Q56-90 63-81'], .8, a=.7)
+def arms(s):
+    for q in (-1, 1):
+        s.fill(f'M{q*49}-74C{q*46}-52 {q*30}-42 {q*15}-44 {q*7}-46 {q*8}-57 {q*16}-57 {q*28}-57 {q*32}-64 {q*33}-76Z', FUR, 0, k=1.02, edge=.25); s.line(f'M{q*49}-70C{q*45}-52 {q*30}-42 {q*15}-44 {q*7}-46 {q*8}-57 {q*16}-57 {q*25}-57 {q*30}-62 {q*32}-68', 1.8, light=False); s.lines([f'M{q*10}-54l{q*4} 1', f'M{q*10}-49l{q*4} 1'], 1)
+def sit(s, lids, mouth=0):                                        # with a full or open mouth she has no acorn, and her paws are a picture of their own, so a treat fits in between
     tail(s, TAIL, 'M40-6C90 6 122-14 120-40 128-66 112-84 112-106 92-92 100-70 96-50 88-24 62-14 40-6Z', 'M78-60C92-90 78-118 84-150 92-176 122-184 140-160 148-140 140-122 130-120 132-140 116-156 104-140 96-120 106-90 100-64 94-44 82-44 78-60Z',
          ['M52-20q20 0 32-12', 'M70-30q16-6 22-22', 'M88-50q8-14 4-30', 'M82-70q4-16-2-32', 'M96-84q-4-14-2-26', 'M78-112q-4-18 2-34', 'M94-122q-2-18 8-30', 'M84-158q8-16 24-20', 'M108-162q12-8 24-2', 'M118-150q12 0 16 12', 'M136-164q10 8 10 22', 'M104-30q8-8 10-20', 'M126-124q8 2 12-4'], .62)
     m = s.fill(BODY, FUR, 1.9); s.wash('M26-108C56-88 60-50 52-26 46-8 26-2 4-4 36-20 42-70 26-108Z', FURD, k=.6, clip=m, soft=1.6)
     b = s.base('M0-80C22-80 35-60 34-38 33-14 20-4 0-4S-33-14-34-38C-35-60-22-80 0-80Z'); s.wash('M0-78C20-78 32-60 32-38 31-15 18-6 0-6S-31-15-32-38C-32-60-20-78 0-78Z', '#f9e6c8', k=.7, edge=.25); s.wash('M8-70C30-60 34-20 8-6 22-24 22-50 8-70Z', '#dba97a', k=.5, clip=b, soft=2)
-    face(s, lids)
-    s.fill('M-17-58H17C20-46 12-35 0-33-12-35-20-46-17-58Z', '#c07a3f', 1.5, k=1.1); s.fill('M-20-55C-20-68-10-72 0-72S20-68 20-55C12-51-12-51-20-55Z', '#80502f', 1.5, k=1.1); s.lines(['M-10-66l5 9', 'M-2-69l5 11', 'M8-67l4 8', 'M0-72q1-5 4-7'], 1); s.wash('M4-56C14-52 16-42 6-35 12-42 10-50 4-56Z', '#8a4a22', k=.6, soft=.6)
-    for q in (-1, 1):
-        s.fill(f'M{q*49}-74C{q*46}-52 {q*30}-42 {q*15}-44 {q*7}-46 {q*8}-57 {q*16}-57 {q*28}-57 {q*32}-64 {q*33}-76Z', FUR, 0, k=1.02, edge=.25); s.line(f'M{q*49}-70C{q*45}-52 {q*30}-42 {q*15}-44 {q*7}-46 {q*8}-57 {q*16}-57 {q*25}-57 {q*30}-62 {q*32}-68', 1.8, light=False); s.lines([f'M{q*10}-54l{q*4} 1', f'M{q*10}-49l{q*4} 1'], 1)
+    face(s, lids, mouth)
+    if not mouth: s.fill('M-17-58H17C20-46 12-35 0-33-12-35-20-46-17-58Z', '#c07a3f', 1.5, k=1.1); s.fill('M-20-55C-20-68-10-72 0-72S20-68 20-55C12-51-12-51-20-55Z', '#80502f', 1.5, k=1.1); s.lines(['M-10-66l5 9', 'M-2-69l5 11', 'M8-67l4 8', 'M0-72q1-5 4-7'], 1); s.wash('M4-56C14-52 16-42 6-35 12-42 10-50 4-56Z', '#8a4a22', k=.6, soft=.6)
+    if not mouth: arms(s)
     for x in (-24, 24): s.fill(E(x, -4, 15, 7), '#f0a79c', 1.6, k=.95); s.lines([f'M{x-5}-7v6', f'M{x+3}-7v6'], 1)
 def curl(s):
     body = 'M-34-2C-44-60 10-84 52-80 88-76 106-48 100-22 96 0 70 6 30 6 0 6-30 6-34-2Z'
@@ -246,12 +263,13 @@ def i_beauty(s):
     s.fill('M27 7H38L40 30H25Z', '#5b3f4c', 1.6, k=1.1); m = s.fill('M19 32Q32 25 45 32L47 52Q46 57 41 57H23Q18 57 17 52Z', '#e8708a', 1.8, k=1.05); s.wash('M39 29L45 32 47 52Q46 57 41 57H30Q42 48 39 29Z', '#a5304f', k=.6, clip=m, soft=2); s.line('M23 37l-1 12', 2.6, col='#fff4ee', a=.8, light=False); s.lines(['M30 11l-1 15', 'M35 11l1 15'], .9, col='#c9a3b0')
 
 PET, NEST = (-112, -242, 288, 272), (244, 318, 324, 134)
-from woods import WOODS, run
+from woods import At, WOODS, run
 from gifts import GIFTS
 from finds import FINDS
+from treats import TREATS
 JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-drowsy': (PET, 2, lambda s: sit(s, 1)), 'squirrel-sleep': (PET, 2, curl), 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg),
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
-  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, face, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS, **FINDS,
+  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, side, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS, **FINDS, **TREATS, 'squirrel-eat1': (PET, 2, lambda s: sit(s, 2, 1)), 'squirrel-eat2': (PET, 2, lambda s: sit(s, 2, 2)), 'squirrel-paws': (PET, 2, arms),
   'lights': ((0, 16, 800, 96), 2, lights), 'tea': ((536, 264, 164, 140), 2, tea), 'fern': ((4, 236, 176, 168), 2, fern), 'rug': ((148, 358, 504, 86), 1.6, rug), 'quilt': ((264, 340, 272, 110), 2, quilt), 'shelf': ((562, 134, 210, 104), 2, shelf), 'lamp': ((590, 200, 264, 256), 2, lamp), 'record': ((158, 252, 118, 140), 2, record), 'moon': ((240, 0, 124, 158), 2, moon), 'snail': ((524, 358, 120, 80), 2, snail), 'nut': ((0, 0, 32, 32), 4, nut),
   **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, timer=i_timer, home=i_home, people=i_people, beauty=i_beauty).items()}}
 def job(n):

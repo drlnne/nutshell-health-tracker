@@ -18,7 +18,7 @@ class At:
     def lines(self, ds, w=1.3, **o):
         for d in ds: self.line(d, w, **o)
 
-def run(s, i, face, tail, TAIL, FUR, FURD):
+def run(s, i, side, tail, TAIL, FUR, FURD):
     """1: gathered, feet under the body. 2: stretched out in the middle of a hop."""
     far = '#c9763f'
     def leg(d, col=FUR, toes=None):
@@ -39,8 +39,9 @@ def run(s, i, face, tail, TAIL, FUR, FURD):
     else:
         leg('M-56-46C-44-62-18-58-16-40-14-24-32-16-46-13-60-8-74-4-88-3-98-2-99-10-92-13-80-17-68-22-62-28-60-34-60-40-56-46Z', toes=['M-92-10l-3 4', 'M-87-11l-2 5']); s.line('M-48-46q14-8 24 4', 1, col='#8a3f20', a=.6)
         leg('M34-40C52-32 74-24 92-24 101-25 104-18 97-14 80-6 52-10 36-20Z', toes=['M95-21l4 3', 'M91-20l4 4'])
-    face(At(s, 'translate(%s) scale(.74)' % ('58 3' if i == 1 else '66 6')), False)
+    side(At(s, HEAD[i]))
 
+HEAD = {1: 'translate(54 4) scale(.74)', 2: 'translate(63 7) scale(.74)'}                # where her head goes in each running picture
 P = dict(
     winter=dict(mist='#efe3ea', high='#c9b7d3', glow='#fff3ea', far='#c3aebf', mid='#a3868f', bark='#8d6560', barkd='#5b3b43', ground='#f3edf3', shade='#b9aacb', path='#dccfde', leaf=('#6f9a92', '#5b877f', '#84aaa0'), tuft='#a08e86'),
     spring=dict(mist='#f6ead0', high='#cfe0b0', glow='#fff8e0', far='#cbbfa0', mid='#a99273', bark='#a5795a', barkd='#6b4436', ground='#b2cf8c', shade='#7fa865', path='#e3c69c', leaf=('#b5d38f', '#93bf78', '#f0b9c4'), tuft='#5f9458'),
