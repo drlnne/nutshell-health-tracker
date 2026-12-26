@@ -21,7 +21,7 @@
 *,*::before,*::after{box-sizing:border-box}*{min-width:0}
 html{height:100%}
 body{margin:0;min-height:100%;background:var(--bg) var(--paper);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2,p{margin:0}h1{font-size:20px;font-weight:700;letter-spacing:-.01em}h2{font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+h1,h2,p{margin:0}h1{font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h2{font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px;font-weight:600}
 a{color:inherit;text-decoration:none}[hidden]{display:none!important}
 #title:focus{outline:none}
@@ -29,7 +29,8 @@ a{color:inherit;text-decoration:none}[hidden]{display:none!important}
 .mut{color:var(--mut)}
 claude-header{display:flex;align-items:center;gap:6px;height:52px;padding:0 16px;background:var(--wall2) var(--paper);color:#fff;--claude-color:#fff;--claude-background:transparent}
 #back{width:44px;height:44px;margin-left:-12px;display:grid;place-items:center}#back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#nuts{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:700;min-height:44px}
+#clock{flex:none;margin-left:auto;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;font-weight:700;font-variant-numeric:tabular-nums}#clock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#nuts{flex:none;margin-left:4px;display:flex;align-items:center;gap:6px;font-weight:700;min-height:44px}
 #scene{--H:calc(min(52vw,360px,33vh) + 26px);display:block;position:relative;overflow:hidden;background:#a4613f;padding-bottom:26px}#scene[data-sky=dawn]{background:color-mix(in srgb,#5a1f40 12%,#a4613f)}#scene[data-sky=dusk]{background:color-mix(in srgb,#3a1440 30%,#a4613f)}#scene[data-sky=night]{background:color-mix(in srgb,#1d0c24 55%,#a4613f)}
 #scene::after{content:"";position:absolute;inset:auto 0 -1px;height:16px;background:var(--bg) var(--paper);-webkit-mask:var(--e) 0 100%/640px 16px repeat-x;mask:var(--e) 0 100%/640px 16px repeat-x;--e:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 16' preserveAspectRatio='none'%3E%3Cpath d='M0 8C50 3 90 4 140 8S230 12 280 8 370 3 420 7 500 12 550 9 610 8 640 8V16H0Z'/%3E%3C/svg%3E")}
 .dim{fill:transparent}.dim.dawn{fill:rgb(90 31 64/12%)}.dim.dusk{fill:rgb(58 20 64/30%)}.dim.night{fill:rgb(29 12 36/55%)}
@@ -56,6 +57,7 @@ svg.art{display:block;overflow:visible;width:100%;height:min(52vw,360px);max-hei
 .note{opacity:0;animation:note 9s ease-out infinite}@keyframes note{0%{opacity:0;transform:none}12%{opacity:.85}55%,100%{opacity:0;transform:translate(-22px,-64px) rotate(-14deg)}}
 .fall{animation:fall 10s linear infinite}@keyframes fall{0%{transform:translate(0,-160px)}50%{transform:translate(9px,0)}100%{transform:translate(0,160px)}}
 .still svg.art *{animation:none!important}.love{position:absolute;left:50%;bottom:52%;width:26px;height:26px;margin-left:-13px}
+.ring{position:relative;width:196px;height:196px;display:grid;place-content:center}.ring svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke-width:7;stroke-linecap:round}.ring circle{stroke:var(--line)}.ring #tarc{stroke:var(--berry);transition:stroke-dashoffset 1s linear}.ring.rest #tarc{stroke:var(--butter)}@media(max-height:700px){.ring{width:156px;height:156px}}.ring b{font-size:46px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ring span{color:var(--mut)}
 main{max-width:720px;margin:0 auto;padding:0 16px 112px}
 .say{text-align:center;font-size:19px;line-height:1.35;font-weight:600;padding:2px 8px 12px;text-wrap:balance}
 .left{height:8px;border-radius:4px;background:var(--line);max-width:240px;margin:9px auto 2px;overflow:hidden}.left i{display:block;height:100%;background:var(--berry);border-radius:4px}
@@ -117,7 +119,7 @@ dialog textarea,dialog select,dialog input{width:100%;font:inherit;font-size:17p
 </style>
 </head>
 <body>
-<claude-header><button id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title" tabindex="-1"></h1><a id="nuts" href="#den" aria-label="Hazelnuts, open the room"></a></claude-header>
+<claude-header><button id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title" tabindex="-1"></h1><a id="clock" href="#timer" aria-label="Timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5"/></svg><span id="hleft" hidden></span></a><a id="nuts" href="#den" aria-label="Hazelnuts, open the room"></a></claude-header>
 <div id="bar" role="status" hidden></div>
 <a id="scene" href="#den" aria-label="Open the squirrel’s room"></a>
 <main id="main" inert></main>

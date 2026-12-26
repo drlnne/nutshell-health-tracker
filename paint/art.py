@@ -235,6 +235,9 @@ def i_later(s):
     s.fill('M13 31C13 3 51 3 51 31H46C45 11 19 11 18 31Z', '#c08a4a', 1.6); s.fill(E(25, 27, 8, 8), '#a5662f', 1.4); s.fill(E(39, 26, 8, 8.5), '#d89149', 1.4); m = s.fill('M9 32H55L50 54Q32 59 14 54Z', '#dba25c', 1.8); s.wash('M44 32H55L50 55Q36 58 26 57 44 50 44 32Z', '#8f5a2a', k=.6, clip=m, soft=2)
     for i, y in enumerate((38, 44, 50)): s.lines([f'M{x} {y}q3-3 6 0' for x in range(14 + (i % 2) * 4, 47, 8)], 1.1, col='#7a4722')
     s.fill('M6 28Q32 32 58 28V33.500Q32 38 6 33.500Z', '#e9b873', 1.6)
+def i_timer(s):
+    m = s.fill('M32 60C13 57 7 44 8 27H56C57 44 51 57 32 60Z', '#d89149', 1.8, k=1.05); s.wash('M46 28H56C57 44 51 57 32 60 44 50 48 40 46 28Z', '#8f5426', k=.6, clip=m, soft=2); s.fill('M6 29C4 13 17 9 32 9S60 13 58 29C48 34 16 34 6 29Z', '#8d5a36', 1.8, k=1.1); s.lines(['M17 13l4 16', 'M27 10l2 20', 'M37 10l-2 20', 'M47 13l-4 16'], 1); s.line('M32 9q0-4 4-6', 3, light=False)
+    s.fill(E(32, 42, 12.5), '#fbeadf', 1.6, k=.5); s.lines(['M32 32.500v2.500', 'M41.500 42h-2.500', 'M32 51.500v-2.500', 'M22.500 42h2.500'], 1.2); s.line('M32 42V36', 2, light=False); s.line('M32 42l4.500 3', 2, col='#c9485f', light=False)
 def i_home(s):
     s.fill('M44 14H51V28H44Z', '#c07a5a', 1.4); m = s.fill('M13 30H51V56H13Z', '#fbeadf', 1.7, k=.7); s.wash('M42 30H51V56H34Q44 48 42 30Z', '#d9a58c', k=.5, clip=m, soft=2); s.fill('M32 7L59 31Q57 35 54 34L32 16 10 34Q7 35 5 31Z', '#dd5f78', 1.8, k=1.05); s.fill('M27 56V43Q32 36 37 43V56Z', '#a5694a', 1.4); s.fill('M41 38h6v6h-6ZM17 38h6v6h-6Z', '#ffd76f', 1.1)
 def i_people(s):
@@ -249,7 +252,7 @@ JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-drowsy': (PET
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
   **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, face, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS,
   'lights': ((0, 16, 800, 96), 2, lights), 'tea': ((536, 264, 164, 140), 2, tea), 'fern': ((4, 236, 176, 168), 2, fern), 'rug': ((148, 358, 504, 86), 1.6, rug), 'quilt': ((264, 340, 272, 110), 2, quilt), 'shelf': ((562, 134, 210, 104), 2, shelf), 'lamp': ((590, 200, 264, 256), 2, lamp), 'record': ((158, 252, 118, 140), 2, record), 'moon': ((240, 0, 124, 158), 2, moon), 'snail': ((524, 358, 120, 80), 2, snail), 'nut': ((0, 0, 32, 32), 4, nut),
-  **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, home=i_home, people=i_people, beauty=i_beauty).items()}}
+  **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, timer=i_timer, home=i_home, people=i_people, beauty=i_beauty).items()}}
 def job(n):
     box, S, f = JOBS[n]; s = Sheet(box, S, n); big = n == 'bg' or n[:5] == 'woods'; s.k = .11 if big else .14 if n[:3] in ('sky', 'hil') else .2; f(s)
     if n[:5] == 'woods': s.c, s.a, s.gr = (np.concatenate([x, x[:, ::-1]], 1) for x in (s.c, s.a, s.gr))      # followed by its own mirror image, so it can scroll forever
