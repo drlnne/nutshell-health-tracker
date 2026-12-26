@@ -9,8 +9,8 @@ const swap = (a, b) => { if (page.split(a).length !== 2) throw new Error('index.
 const face = (n, sub, r) => `@font-face{font-family:${n};font-weight:400 700;font-display:swap;src:url(fonts/${n.toLowerCase()}-${sub}.woff2) format("woff2");unicode-range:${r}}`;
 // The fonts come along, so they work offline and nothing is asked from Google. Both are free under the SIL Open Font License (fonts-license.txt).
 swap('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400..800&display=swap">', `<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/noisette2-192.png">
+<link rel="apple-touch-icon" href="icons/noisette2-apple.png">
 <meta name="apple-mobile-web-app-title" content="Nutshell">
 <meta name="theme-color" content="#55283a">
 <style>${['Fredoka', 'Nunito'].flatMap(n => [face(n, 'latin-ext', 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF'),
