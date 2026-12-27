@@ -38,8 +38,9 @@ const ART = (() => {
   // The room tells the time by its light and never goes dark: what comes in through the window lies on the floor (the lower the sun, the further in),
   // and in the evening the corners get deeper while every lamp really lights up what is around it. SUN: colour, strength, how far in
   const SUN = { dawn: ['#ffab8c', .5, 70], day: ['#ffe9a3', .5, 0], dusk: ['#ff8a45', .55, 100], night: ['#aeb9ff', .3, 25] };
-  const sun = sky => { const [c, a, far] = SUN[sky], P = (u, v) => `${(58 + far * .5 + u * 66 + v * (26 + far * .5)).toFixed(1)} ${343 + v * 38}`, pane = (u, v) => `M${P(u, v)}L${P(u + .88, v)}L${P(u + .88, v + .84)}L${P(u, v + .84)}z`;
-    return `<path class="sun" fill="${c}" opacity="${a}" stroke="${c}" stroke-width="4" stroke-linejoin="round" d="${[0, 1].flatMap(u => [0, 1].map(v => pane(u, v))).join('')}"/>`; };
+  // the window is round with a cross in it, so its light is too: a circle in four quarters, laid flat on the floor and slanted by the sun
+  const sun = sky => { const [c, a, far] = SUN[sky], g = .075, k = Math.sqrt(1 - g * g).toFixed(3), quarter = ([x, y]) => `M${x * g} ${y * g}L${x * k} ${y * g}A1 1 0 0 ${x * y > 0 ? 1 : 0} ${x * g} ${y * k}z`;
+    return `<g class="sun" fill="${c}" opacity="${a}" transform="matrix(${66 + far * .08} 0 ${20 + far * .17} 36 ${140 + far * .52} 383)"><circle r="1.13" opacity=".16"/><circle r="1.07" opacity=".2"/><path stroke="${c}" stroke-width=".04" stroke-linejoin="round" d="${[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(quarter).join('')}"/></g>`; };
   const LAMPS = { lights: [[130, 70, 300, 210], [400, 70, 330, 230], [670, 70, 300, 210]], lamp: [[722, 330, 330, 270]], moon: [[300, 90, 190, 170]] };      // where they shine: x, y, how wide, how high
   const all = (x = '') => `<rect x="-800" y="-640" width="2400" height="1600" ${x}/>`;
   function shade(o) {
