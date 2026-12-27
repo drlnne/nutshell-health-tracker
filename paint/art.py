@@ -235,18 +235,18 @@ def snail(s):
 def nut(s):
     m = s.fill('M16 29C6 27 3 20 4 12H28C29 20 26 27 16 29Z', '#d89149', 1.1); s.wash('M20 12H29C29 21 26 27 17 29 21 24 22 18 20 12Z', '#8f5426', k=.7, clip=m, soft=.6); s.fill('M3 14C2 7 8 4 16 4S30 7 29 14C24 16 8 16 3 14Z', '#8d5a36', 1.1); s.line('M16 4q0-2 2-3', 1.3); s.lines(['M9 7l2 6', 'M15 6l1 8', 'M21 7l-1 6'], .6); s.tint('M9 17q0 4 2 7l1.500-.500q-2-3-2-6.500Z', '#fff0d8', .8, .3)
 
-# ---- small paintings for the tiles, each on a 64 x 64 square ----
+# ---- small paintings for the tiles, each on a 64 x 64 square. No soft glow around them: on the dark look it turns into a brown stain ----
 def i_today(s):
     m = s.fill('M14 8H49Q52 8 52 11V53Q52 56 49 56H14Z', '#fbeadf', 1.7, k=.6); s.wash('M44 9H52V55H20Q46 48 44 9Z', '#d9a58c', k=.45, clip=m, soft=2); s.fill('M10 11Q10 7 14 7H20V57H14Q10 57 10 53Z', '#dd5f78', 1.7, k=1.05); s.lines(['M27 19h17', 'M27 28h13'], 1.5, col='#a86a72', light=False); s.line('M27 42l6 7 13-16', 4, col='#4f8f62', light=False, a=1)
 def i_care(s):
-    s.tint(E(32, 33, 24), '#ffe9a6', .4, 5); m = s.fill('M37 8C20 8 9 20 10 34 11 48 23 57 37 55 46 54 52 49 55 43 38 45 27 27 37 8Z', '#ffe08f', 1.8, k=.95); s.wash('M12 40C18 54 40 58 55 43 42 50 24 50 12 40Z', '#dd9a44', k=.65, clip=m, soft=1.6); s.line('M18 33q4 4 8 0', 1.7, light=False); s.wash(E(19, 41, 3.8, 2.8), '#ef8f90', k=.8, soft=.8)
+    m = s.fill('M37 8C20 8 9 20 10 34 11 48 23 57 37 55 46 54 52 49 55 43 38 45 27 27 37 8Z', '#ffe08f', 1.8, k=.95); s.wash('M12 40C18 54 40 58 55 43 42 50 24 50 12 40Z', '#dd9a44', k=.65, clip=m, soft=1.6); s.line('M18 33q4 4 8 0', 1.7, light=False); s.wash(E(19, 41, 3.8, 2.8), '#ef8f90', k=.8, soft=.8)
     s.fill('M50 11l2.500 6 6 1-4.500 4 1.500 6-5.500-3-5.500 3 1.500-6-4.500-4 6-1Z', '#fbeadf', 1.4, k=.8)
 def i_supp(s):
     m = s.fill('M14 22Q14 17 20 17H38Q44 17 44 22V52Q44 57 39 57H19Q14 57 14 52Z', '#d98a3c', 1.8, k=1.05); s.wash('M36 18H44V57H22Q40 48 36 18Z', '#8a4a1c', k=.55, clip=m, soft=2); s.fill('M17 7H41V17H17Z', '#fbeadf', 1.6, k=.8); s.lines(['M23 9v6', 'M29 9v6', 'M35 9v6'], 1.1, col='#a86a72'); s.fill('M14 28H44V46H14Z', '#fbeadf', 1.3, k=.55)
     s.fill('M22 41C21 33 27 30 36 31 37 39 31 44 22 41Z', '#74ad72', 1.3, k=1.05); s.line('M23 41q5-5 9-7', 1, col='#3d6e4b', light=False); s.tint('M18 20h3v6h-3Z', '#fff4de', .7, .5)
     m = s.fill('M45 45L55 38Q60 36 62 41 63 45 59 48L50 55Q45 57 43 53 42 48 45 45Z', '#fbeadf', 1.6, k=.6); s.wash('M52 40L55 38Q60 36 62 41 63 45 59 48L56 50Z', '#dd5f78', k=1.15, clip=m); s.line('M52 40l4 9', 1.2, light=False)
 def i_jar(s):
-    s.tint(E(32, 38, 25), '#ffe9a6', .45, 5); body = 'M17 18H47Q55 24 55 33V50Q55 58 47 58H17Q9 58 9 50V33Q9 24 17 18Z'; s.base(body); s.wash(body, '#dcecef', k=.45)
+    body = 'M17 18H47Q55 24 55 33V50Q55 58 47 58H17Q9 58 9 50V33Q9 24 17 18Z'; s.base(body); s.wash(body, '#dcecef', k=.45)
     heart = lambda x, y, k: f'M{x} {y+7*k}C{x-7*k} {y+2*k} {x-9*k} {y-2*k} {x-8*k} {y-5*k} {x-7*k} {y-9*k} {x-2*k} {y-9*k} {x} {y-5*k} {x+2*k} {y-9*k} {x+7*k} {y-9*k} {x+8*k} {y-5*k} {x+9*k} {y-2*k} {x+7*k} {y+2*k} {x} {y+7*k}Z'
     star = lambda x, y, k: 'M' + 'L'.join(f'{x+k*(1 if i%2==0 else .5)*np.sin(i*np.pi/5)} {y-k*(1 if i%2==0 else .5)*np.cos(i*np.pi/5)}' for i in range(10)) + 'Z'
     for d, c in ((heart(20, 50, .75), '#ee7d8d'), (star(33, 50, 7), '#ffd76f'), (heart(45, 50, .75), '#8fbfa6'), (star(20, 37, 6), '#b48bc4'), (heart(33, 37, .8), '#dd5f78'), (star(46, 37, 6), '#ffb46b')): s.fill(d, c, 1.2, k=1.05)
