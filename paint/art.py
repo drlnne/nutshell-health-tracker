@@ -80,6 +80,20 @@ def sit(s, lids, mouth=0, parts=PARTS):      # with a full or open mouth she has
         if not mouth: s.fill('M-17-58H17C20-46 12-35 0-33-12-35-20-46-17-58Z', '#c07a3f', 1.5, k=1.1); s.fill('M-20-55C-20-68-10-72 0-72S20-68 20-55C12-51-12-51-20-55Z', '#80502f', 1.5, k=1.1); s.lines(['M-10-66l5 9', 'M-2-69l5 11', 'M8-67l4 8', 'M0-72q1-5 4-7'], 1); s.wash('M4-56C14-52 16-42 6-35 12-42 10-50 4-56Z', '#8a4a22', k=.6, soft=.6)
         if not mouth: arms(s)
         for x in (-24, 24): s.fill(E(x, -4, 15, 7), '#f0a79c', 1.6, k=.95); s.lines([f'M{x-5}-7v6', f'M{x+3}-7v6'], 1)
+def snug(s):                                                      # for tired days: wrapped up to her chin in a blanket, with a mug of tea, and her toes peeking out
+    for x in (-22, 22): s.fill(E(x, 1, 15, 7), '#f0a79c', 1.6, k=.95); s.lines([f'M{x-5}-2v6', f'M{x+3}-2v6'], 1)
+    w = 'M-40-98C-62-90-76-54-80-8-66 2-52-4-38 0-22 5-10-3 4 1 20 5 34-3 48 0 62 3 74-2 82-8 78-54 62-90 40-98 24-84-24-84-40-98Z'
+    m = s.fill(w, '#8fb8b3', 2, k=1.05); c0, a0 = s.c.copy(), s.a.copy()
+    for x in (-60, -34, -8, 18, 44, 66): s.line(f'M{x*.5} -92C{x*.86}-66 {x*1.02}-34 {x*1.08} 2', 4.6, col='#f7ecd9', a=.55, light=False)
+    for y in (-76, -52, -28): s.line(f'M-82 {y+10}Q0 {y+22} 82 {y+10}', 4.6, col='#f7ecd9', a=.5, light=False)
+    for y in (-68, -44, -20): s.line(f'M-82 {y+10}Q0 {y+22} 82 {y+10}', 1.6, col='#d9788a', a=.7, light=False)
+    s.c = c0 + (s.c - c0) * m[..., None]; s.a = a0 + (s.a - a0) * m                       # the pattern stays on the cloth
+    s.wash('M30-92C66-80 78-40 82-8 66 2 50 0 40 0 58-30 52-66 30-92Z', '#4f7f80', k=.5, clip=m, soft=3)
+    s.wash('M34-88C22-56-2-28-34 0L-24 3C8-24 32-52 42-84Z', '#4f7f80', k=.6, clip=m, soft=2); s.line('M36-90C24-56 0-28-36 0', 1.9, light=False)
+    s.fill('M-42-98C-24-84 24-84 42-98 48-90 46-82 38-78 18-68-18-68-38-78-46-82-48-90-42-98Z', '#a9ccc6', 1.7, k=1)
+    s.lines([f'M{x} {-4 + (x % 3)}l{-.8} 8' for x in range(-74, 80, 8) if abs(abs(x) - 22) > 14], 1.5, col='#f7ecd9', light=False)
+    s.line('M13-58C27-62 27-40 12-43', 3.4, col='#c9576c', light=False); s.fill('M-15-64H15C16-50 14-38 9-35Q0-32-9-35C-14-38-16-50-15-64Z', '#e88a98', 1.7, k=1); s.fill(E(0, -64, 15, 3.6), '#a8683a', 1.4, k=1.1); s.tint('M0-41C-9-47-8-55-3.500-55-1.500-55 0-53 0-51.500 0-53 1.500-55 3.500-55 8-55 9-47 0-41Z', '#fff4e6', .95, .3)
+    for q in (-1, 1): s.fill(f'M{q*31}-60C{q*24}-64 {q*13}-60 {q*11}-53 {q*10}-46 {q*18}-42 {q*26}-44 {q*34}-47 {q*36}-56 {q*31}-60Z', FUR, 1.7, k=1.02); s.lines([f'M{q*14}-53l{q*4} 1', f'M{q*14}-48l{q*4} 0'], 1)
 def curl(s, parts):
     if 'body' in parts:
         body = 'M-34-2C-44-60 10-84 52-80 88-76 106-48 100-22 96 0 70 6 30 6 0 6-30 6-34-2Z'
@@ -278,6 +292,7 @@ from finds import FINDS
 from treats import TREATS
 from lists import LISTS
 JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-tail': (PET, 2, lambda s: sit(s, 0, 0, ['tail'])), 'squirrel-body': (PET, 2, lambda s: sit(s, 0, 0, ['body'])), 'squirrel-head': (PET, 2, lambda s: sit(s, 0, 0, ['head'])), 'squirrel-lids': (PET, 2, lambda s: sit(s, 1, 0, ['head'])),
+  'squirrel-snug': (PET, 2, snug), 'squirrel-smile': (PET, 2, lambda s: sit(s, 2, 0, ['head'])),
   **{f'squirrel-sleep-{p}': (PET, 2, lambda s, p=p: curl(s, [p])) for p in ('body', 'head', 'z')}, 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg), 'bg-tall': ((-300, -640, 1400, 1340), 1.3, lambda s: bg(s, 210)),
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
   **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, side, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS, **FINDS, **TREATS, **LISTS, 'squirrel-eat1': (PET, 2, lambda s: sit(s, 2, 1)), 'squirrel-eat2': (PET, 2, lambda s: sit(s, 2, 2)), 'squirrel-paws': (PET, 2, arms),

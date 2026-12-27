@@ -13,6 +13,7 @@ const ART = (() => {
   // she breathes, not her basket: the belly fills from the feet up (asleep it's her back), the head follows a moment later, and the tail sways by itself
   const part = (c, ...L) => `<g class="${c}">${L.join('')}</g>`, wear = L => L.map(w => img(`wear-${w}-sit`)).join('');
   const pet = (mood, on = []) => mood === 'sleep' ? part('back', img('squirrel-sleep-body')) + part('nod', img('squirrel-sleep-head')) + part('zz', img('squirrel-sleep-z'))
+    : mood === 'snug' ? part('tail', img('squirrel-tail')) + part('belly', img('squirrel-snug')) + part('head', img('squirrel-smile'), wear(on.filter(w => !['boots', 'scarf'].includes(w)))) + [0, 1].map(i => `<path class="steam" style="animation-delay:-${i * 2.4}s" d="M${-4 + i * 8}-64q-5-6 0-12t0-12" fill="none" stroke="#fff6ea" stroke-width="2.400" stroke-linecap="round"/>`).join('')
     : part('tail', img('squirrel-tail')) + part('belly', img('squirrel-body'), wear(on.filter(w => w === 'boots'))) + part('head', img(mood === 'awake' ? 'squirrel-head' : 'squirrel-lids'), mood === 'awake' ? blink : '', wear(on.filter(w => w !== 'boots'))),
     blink = '<clipPath id="ec"><circle cx="-27" cy="-127" r="18.5"/><circle cx="27" cy="-127" r="18.5"/></clipPath><g class="blink" clip-path="url(#ec)">' + img('squirrel-lids') + '</g>';
   // layer: 0 behind the nest, 1 in front of it, 2 glowing, so it stays bright in the evening
