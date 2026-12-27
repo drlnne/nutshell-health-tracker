@@ -52,9 +52,16 @@ claude-header{display:flex;align-items:center;gap:6px;height:52px;padding:0 16px
 .wk7{display:flex;gap:10px}.wk7 span{display:grid;justify-items:center;gap:6px;font-size:14px;color:var(--mut)}.wk7 i{width:28px;height:28px;border-radius:14px;border:2.5px solid var(--line)}.wk7 .t{border-color:var(--berry)}.wk7 .f{background:var(--butter);border-color:var(--butter)}
 .thing .tree{width:46px;height:46px;flex:none;margin-left:auto}
 svg.art{display:block;overflow:visible;width:100%;height:min(52vw,360px);max-height:33vh}
-.br{animation:br 4.5s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}@keyframes br{50%{transform:scaleY(1.025)}}
+.br{animation:br 4.6s ease-in-out infinite;transform-origin:39% 89%}@keyframes br{0%,96%{transform:none}42%,50%{transform:scale(1.01,1.02)}}
 /* a room that is quietly alive: slow, small, and never more than a hint */
-.art g{transform-box:view-box}.blink{opacity:0;animation:blink 6.5s linear infinite}@keyframes blink{0%,95.9%{opacity:0}96%,98.4%{opacity:1}98.5%{opacity:0}}
+.art g{transform-box:view-box}
+.belly{transform-origin:0 -2px;animation:belly 4.6s ease-in-out infinite}@keyframes belly{0%,96%{transform:none}42%,50%{transform:scale(1.022,1.036)}}#eater{animation-name:br}
+.head{transform-origin:0 -80px;animation:head 4.6s ease-in-out .16s infinite}@keyframes head{0%,96%{transform:none}42%,50%{transform:translateY(-3.6px) rotate(-.7deg)}}
+.tail{transform-origin:44px -14px;animation:tail 9.2s ease-in-out infinite}@keyframes tail{50%{transform:rotate(1.6deg)}}
+.back{transform-origin:34px 6px;animation:back 6s ease-in-out infinite}@keyframes back{0%,96%{transform:none}42%,50%{transform:scale(1.016,1.06)}}
+.nod{transform-origin:-46px 2px;animation:nod 6s ease-in-out .2s infinite}@keyframes nod{0%,96%{transform:none}42%,50%{transform:translateY(-1.2px) rotate(.8deg)}}
+.zz{animation:zz 6s ease-in-out infinite}@keyframes zz{50%{transform:translate(3px,-6px);opacity:.55}}
+.blink{opacity:0;animation:blink 6.5s linear infinite}@keyframes blink{0%,95.9%{opacity:0}96%,98.4%{opacity:1}98.5%{opacity:0}}
 .glow1{opacity:0;animation:glow1 6s ease-in-out infinite}@keyframes glow1{50%{opacity:.75}}
 .a-moon{transform-origin:300px 0;animation:swing 7s ease-in-out infinite}@keyframes swing{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
 .a-fern{transform-origin:90px 344px;animation:sway 8s ease-in-out infinite}.a-blossom{transform-origin:150px 414px;animation:sway 9s ease-in-out infinite}@keyframes sway{50%{transform:skewX(-1.4deg)}}
