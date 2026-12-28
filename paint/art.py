@@ -288,6 +288,7 @@ def i_beauty(s):
 PET, NEST = (-112, -242, 288, 272), (244, 318, 324, 134)
 from woods import At, WOODS, run
 from gifts import GIFTS
+from places import PLACES
 from finds import FINDS
 from treats import TREATS
 from lists import LISTS
@@ -295,12 +296,12 @@ JOBS = {'squirrel-awake': (PET, 2, lambda s: sit(s, 0)), 'squirrel-tail': (PET, 
   'squirrel-snug': (PET, 2, snug), 'squirrel-smile': (PET, 2, lambda s: sit(s, 2, 0, ['head'])),
   **{f'squirrel-sleep-{p}': (PET, 2, lambda s, p=p: curl(s, [p])) for p in ('body', 'head', 'z')}, 'nest-back': (NEST, 2, nestback), 'nest': (NEST, 2, nest), 'window': ((50, 80, 214, 214), 2, frame), 'bg': ((-800, 0, 2400, 940), 1.3, bg), 'bg-tall': ((-300, -640, 1400, 1340), 1.3, lambda s: bg(s, 210)),
   **{f'sky-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: sky(s, k)) for k in SKY}, **{f'hills-{k}': ((74, 104, 152, 152), 2, lambda s, k=k: hills(s, k)) for k in ('winter', 'spring', 'summer', 'autumn')},
-  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, side, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **GIFTS, **FINDS, **TREATS, **LISTS, 'squirrel-eat1': (PET, 2, lambda s: sit(s, 2, 1)), 'squirrel-eat2': (PET, 2, lambda s: sit(s, 2, 2)), 'squirrel-paws': (PET, 2, arms),
+  **{f'squirrel-run{i}': ((-230, -200, 390, 215), 2, lambda s, i=i: run(s, i, side, tail, TAIL, FUR, FURD)) for i in (1, 2)}, **WOODS, **PLACES, **GIFTS, **FINDS, **TREATS, **LISTS, 'squirrel-eat1': (PET, 2, lambda s: sit(s, 2, 1)), 'squirrel-eat2': (PET, 2, lambda s: sit(s, 2, 2)), 'squirrel-paws': (PET, 2, arms),
   'lights': ((0, 16, 800, 96), 2, lights), 'tea': ((536, 264, 164, 140), 2, tea), 'fern': ((4, 236, 176, 168), 2, fern), 'rug': ((148, 358, 504, 86), 1.6, rug), 'quilt': ((264, 340, 272, 110), 2, quilt), 'shelf': ((562, 134, 210, 104), 2, shelf), 'lamp': ((590, 200, 264, 256), 2, lamp), 'record': ((158, 252, 118, 140), 2, record), 'moon': ((240, 0, 124, 158), 2, moon), 'snail': ((524, 358, 120, 80), 2, snail), 'nut': ((0, 0, 32, 32), 4, nut),
   **{'i-' + n: ((0, 0, 64, 64), 4, f) for n, f in dict(today=i_today, care=i_care, supp=i_supp, jar=i_jar, me=i_me, study=i_study, hobby=i_hobby, photo=i_photo, read=i_read, draw=i_draw, journal=i_journal, later=i_later, timer=i_timer, home=i_home, people=i_people, beauty=i_beauty).items()}}
 def job(n):
-    box, S, f = JOBS[n]; s = Sheet(box, S, n); big = n[:2] == 'bg' or n[:5] == 'woods'; s.k = .11 if big else .14 if n[:3] in ('sky', 'hil') else .2; f(s)
-    if n[:5] == 'woods': s.c, s.a, s.gr = (np.concatenate([x, x[:, ::-1]], 1) for x in (s.c, s.a, s.gr))      # followed by its own mirror image, so it can scroll forever
+    box, S, f = JOBS[n]; s = Sheet(box, S, n); strip = n.split('-')[0] in ('woods', 'river', 'hill', 'valley'); big = n[:2] == 'bg' or strip; s.k = .11 if big else .14 if n[:3] in ('sky', 'hil') else .2; f(s)
+    if strip: s.c, s.a, s.gr = (np.concatenate([x, x[:, ::-1]], 1) for x in (s.c, s.a, s.gr))      # followed by its own mirror image, so it can scroll forever
     s.save(f'{OUT}/{n}.webp', 66 if big else 80); return n
 if __name__ == '__main__':
     names = sys.argv[1:] or list(JOBS)

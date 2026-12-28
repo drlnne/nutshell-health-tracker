@@ -12,7 +12,7 @@ Your day in a nutshell: a calm, cozy companion with a watercolour squirrel calle
 
 Made for phones, and for tablets held upright or sideways.
 
-Finished things earn hazelnuts, which furnish the squirrel's room. Heavy things earn more, but cost hearts, and the happy jar gives hearts back. Walks take the squirrel through the woods to collect hazelnuts, and on longer ones little treasures that change with the seasons, and streaks grow little trees, rest days included. Tasks can be sorted into four squares, by what matters and what is soon. A timer, plain or pomodoro, fills in the minutes by itself. Hazelnuts also buy little treats, and she eats them while you watch. Presents turn up along the way: a scarf after a few walks, a beret after some hobby days, something new each season.
+Finished things earn hazelnuts, which furnish the squirrel's room. Heavy things earn more, but cost hearts, and the happy jar gives hearts back. Walks take the squirrel through the woods to collect hazelnuts, and on longer ones little treasures that change with the seasons, and over many hours to new places where other animals live, and streaks grow little trees, rest days included. Tasks can be sorted into four squares, by what matters and what is soon. A timer, plain or pomodoro, fills in the minutes by itself. Hazelnuts also buy little treats, and she eats them while you watch. Presents turn up along the way: a scarf after a few walks, a beret after some hobby days, something new each season.
 
 ## Put it on a phone
 
