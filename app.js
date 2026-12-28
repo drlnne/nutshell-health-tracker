@@ -358,7 +358,7 @@ const V = {
     return `<div class="one">${pic(tree(best))}<h2>${n ? inRow(n) : 'Ready when you are'}</h2><p class="mut">${esc(e.t)}${best > n ? `. Your longest was ${best}.` : ''}</p><div class="wk7">${week.map(k => `<span><i class="${hit(e, k) ? 'f' : ''} ${k === T ? 't' : ''}" title="${hit(e, k) ? 'Done' : ''}"></i>${fmt(k, { weekday: 'narrow' })}</span>`).join('')}</div>${rest > 0 && e.n < 7 ? `<p class="mut">${rest === 1 ? 'One rest day' : rest + ' rest days'} left this week, if you need ${rest === 1 ? 'it' : 'them'}.</p>` : ''}
     ${h ? `<p class="big1">Done for today</p>` : e.src ? `<a class="pri" href="#${esc(src[e.src]?.[1] || 'streak')}">Do it now</a>` : `<button type="button" class="pri" id="b-tick" data-a="tick" data-v="${esc(e.id)}">Done today</button>`}<p class="mut sm">Every 7th time brings 5 extra hazelnuts.</p>${b('sub', 'edit', 'Change it')}</div>`; },
   later(a) { const s = someday(), T = T0(), soon = list().map(t => ({ ...t, nx: t.date > add(T, 6) ? t.date : t.rep && !often(t) ? ahead(t) : '' })).filter(t => t.nx > add(T, 6)).sort((x, y) => x.nx.localeCompare(y.nx));
-    if (a === 'sort') { const L = unsorted().filter(t => !skipped.has(t.id)), t = L[0]; if (!t) return `<div class="one">${pic('squares')}<h2>${unsorted().length ? 'That’s enough sorting' : 'All sorted'}</h2><p class="mut">${unsorted().length ? 'The rest can stay as it is.' : 'You don’t have to hold any of it in your head.'}</p><a class="pri" href="#later">See the squares</a></div>`;
+    if (a === 'sort') { const L = unsorted().filter(t => !skipped.has(t.id)), t = L[0]; if (!t) return `<div class="one">${pic('squares')}<h2>${unsorted().length ? 'That’s enough sorting' : 'All sorted'}</h2><p class="mut">${unsorted().length ? 'The rest can stay as it is.' : 'You don’t have to hold any of it in your head.'}</p><a class="pri" href="#later">See the squares</a><a class="quiet" href="#${from4}">I’m done</a></div>`;
       return `<div class="one"><p class="mut">${L.length === 1 ? 'Just this one' : L.length + ' to go'}</p><h2>${esc(t.title)}</h2>${t.nx ? `<p class="mut">${cap(nice(t.nx))}</p>` : ''}<p>Does it matter to you?</p><div class="row two2">${b('sort', t.id + '|1', 'It matters', 'pri')}${b('sort', t.id + '|0', 'Not so much', 'sec')}</div>${b('sortNo', t.id, 'I don’t know')}</div>`; }
     if (a?.startsWith('day~')) { const t = S.tasks[a.slice(4)]; if (!t) return ''; const L = [1, 2, 3, 4, 5, 6].map(i => add(T, i)).map(k => { const L = items(k).filter(x => !often(x)); return { k, n: L.length, w: L.reduce((n, x) => n + 1 + (x.e || 0), 0) }; }), calm = L.reduce((x, y) => y.w < x.w ? y : x), full = k => fmt(k, { weekday: 'long' });
       return `<div class="one">${pic('plan')}<h2>${esc(t.title)}</h2><p class="mut">${full(calm.k)} looks ${calm.n ? 'the calmest' : 'free'}.</p>${b('giveDay', a.slice(4) + '|' + calm.k, full(calm.k), 'pri')}<div class="chips">${L.filter(x => x !== calm).map(x => b('giveDay', a.slice(4) + '|' + x.k, fmt(x.k, { weekday: 'short', day: 'numeric' }), '', `aria-label="${full(x.k)}, ${count(x.n, 'things')} already"`)).join('')}</div>${b('edit', a.slice(4) + '|' + T, 'Another date')}</div>`; }
@@ -408,9 +408,23 @@ const TITLE = { today: 'Today', soft: 'A small day', thing: 'One thing', me: 'Ho
 const alone = () => open && !window.claude, stale = () => alone() && Object.keys(S.days).length > 6 && (!M().bk || gap(M().bk, T0()) > 30);
 const LOOK = { dark: 'Dark', light: 'Light', auto: 'Same as my phone' }, look = () => LOOK[M().look] ? M().look : 'dark';
 let from4 = '', view = 'home', arg = '', hov = 13, nutsWas = null;
-const parts = () => { const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('-'), v = i < 0 ? h : h.slice(0, i); if (h === 'later-squares') return ['later', '']; return TITLE[v] ? [v, i < 0 ? '' : h.slice(i + 1)] : ['home', '']; };       // the squares had their own page once
-const up = () => { if (view === 'treats') return 'den'; if (view === 'soft') return ['today', 'me'].includes(last) ? last : ''; if (view === 'notes' && arg) return arg === 'pages' ? 'notes-good' : arg.includes('~') ? 'notes-wish' : 'notes'; if (sub && view !== 'home') return view + (arg ? '-' + arg : ''); if (view === 'later' && !arg) return from4; if (view === 'later' && arg?.startsWith('day~')) return 'later-plan'; if (view === 'thing' && SQ[last?.slice(6)]) return last; if (view === 'thing') { const t = S.tasks[arg.split('~')[0]]; return t && !t.date ? 'later-' + corner(t) : 'today'; } if (view === 'plan') return arg ? 'plan' : 'care'; if (view === 'look') return 'me'; return arg ? view : ''; };
-const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
+const hash = () => decodeURIComponent(location.hash.slice(1)), here = () => view === 'home' ? '' : view + (arg ? '-' + arg : '');
+const parts = (h = hash()) => { const i = h.indexOf('-'), v = i < 0 ? h : h.slice(0, i); if (h === 'later-squares') return ['later', '']; return TITLE[v] ? [v, i < 0 ? '' : h.slice(i + 1)] : ['home', '']; };       // the squares had their own page once
+// Where back leads. Once something was put into a square (placed), the way out skips the squares, they are one tap away in the top bar anyway.
+let placed = false;
+const up = (v = view, a = arg) => { if (v === 'treats') return 'den'; if (v === 'soft') return ['today', 'me'].includes(last) ? last : ''; if (v === 'notes' && a) return a === 'pages' ? 'notes-good' : a.includes('~') ? 'notes-wish' : 'notes'; if (sub && v === view && v !== 'home') return here();
+  if (v === 'later') return !a ? from4 : a.startsWith('day~') ? 'later-plan' : placed ? from4 : 'later'; if (v === 'thing' && /^later-(?!day~|sort)/.test(last)) return last;
+  if (v === 'thing') { const t = S.tasks[a.split('~')[0]]; return t && !t.date ? 'later-' + corner(t) : 'today'; } if (v === 'plan') return a ? 'plan' : 'care'; if (v === 'look') return 'me'; return a ? v : ''; };
+// The phone's own back button does what the arrow does: its history (way) only ever holds the way up from here, never a page that is finished. In a frame, as on claude.ai, the history isn't ours, so there it stays a plain one.
+const framed = window.top !== window; let way = [''], goal = way, moving = false;
+const wayTo = h => { const L = [h]; while (L[0] && L.length < 9) { const u = up(...parts(L[0])); L.unshift(L.includes(u) ? '' : u); } return L; };
+const mark = (how, t) => history[how]({ t }, '', location.pathname + location.search + (t.at(-1) && '#' + t.at(-1)));
+function keepWay() { if (framed) return; goal = wayTo(here()); if (!moving) align(); }
+function align() { let k = 0; while (k < way.length && way[k] === goal[k]) k++; const off = way.length - k, more = goal.length > k ? 1 : 0;
+  if (off > more) { moving = true; return history.go(more - off); }           // goes on in popstate
+  for (let i = k; i < goal.length; i++) mark(off && i === k ? 'replaceState' : 'pushState', goal.slice(0, i + 1)); way = goal; }
+const go = h => { if (!framed) { route(h); keepWay(); } else if (hash() === h) route(); else location.hash = h; };
+const placedOne = () => { if (view === 'later' && arg || view === 'thing' && /^later-/.test(last)) { placed = true; keepWay(); } };
 // she has the left side to herself (a tablet held sideways, a computer): then she is there on every screen, and so is the button to write things down
 const wide = matchMedia('(min-width:900px) and (min-height:560px) and (orientation:landscape)');
 wide.addEventListener('change', () => { cache.scene = null; render(); });
@@ -487,7 +501,7 @@ function munch(first) {
   at(4700, end);
 }
 function crumbs(col) { const g = $('eater'); if (!g) return; for (let i = 0; i < 5; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), x = Math.random() * 44 - 22; for (const [k, v] of Object.entries({ cx: x, cy: -84, r: 1.6 + Math.random() * 1.6, fill: col })) c.setAttribute(k, v); g.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * .5}px,${50 + Math.random() * 28}px)`, opacity: 0 }], { duration: 620 + i * 60, easing: 'ease-in' }).onfinish = () => c.remove(); } }
-function route() { const was = view + arg; const [v, a] = parts(); if (view !== 'thing') last = view === 'home' ? '' : view + (arg ? '-' + arg : ''); if (v === 'later' && !a && !/^later(-|$)/.test(last)) from4 = last || ''; view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (v !== 'timer') tfor = null; if (v !== 'soft') picked = {}; yum = ''; eating = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); }
+function route(h = hash()) { const was = view + arg; const [v, a] = parts(h); if (view !== 'thing') last = here(); if (v !== 'thing' && !(v === 'later' && a)) placed = false; if (v === 'later' && !a && !/^later(-|$)/.test(last)) from4 = last || ''; view = v; arg = a; sub = ''; forced = null; jf = null; if (v !== 'jar') jid = null; if (v !== 'timer') tfor = null; if (v !== 'soft') picked = {}; yum = ''; eating = null; if (was !== v + a) { cache.main = null; scrollTo(0, 0); } render(); if (was !== v + a) $('title').focus({ preventScroll: true }); }
 const report = () => { const T = today(); return ['My last 14 days, self-logged', nights(14) && 'Average: ' + nights(14), ...[...Array(14)].map((_, i) => add(T, i - 13)).map(k => { const d = day(k), a = [!d.slp && d.bed && d.wake && `asleep ${d.bed} to ${d.wake}`, words(k), whole(k).length && 'done: ' + whole(k).map(x => x.title).join(', '), d.good && 'good things: ' + d.good.map(x => x.v.replace(/\s*\n\s*/g, ' ')).join(' / '), d.note && 'note: ' + d.note].filter(Boolean); return a.length ? `${fmt(k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${a.join('; ')}` : ''; }).filter(Boolean)].join('\n'); };
 
 /* ---------- changing things, always with undo ---------- */
@@ -518,7 +532,7 @@ function form(id, k, o) { const t = S.tasks[id] || { title: '', date: k, time: '
 const FI = ['ti', 'tdate', 'ttime', 'tprep', 'trep', 'tsteps', 'tk', 'tef', 'tm'];
 $('tform').onsubmit = e => { e.preventDefault(); const title = $('ti').value.trim(); if (!title) return; const old = S.tasks[eid]?.steps || [], time = $('ttime').value, rep = $('trep').value;
   const o = { title, time, rep, date: $('tdate').value || (time || rep ? today() : ''), prep: time ? +$('tprep').value : 0, ...($('tk').value ? { k: $('tk').value } : {}), ...($('tef').value ? { e: +$('tef').value } : {}), ...($('tm').value ? { m: +$('tm').value } : {}), steps: $('tsteps').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30).map(x => ({ t: x, d: old.find(s => s.t === x)?.d || '' })) };
-  if (eid) { const { k, e, m, ...keep } = S.tasks[eid]; put('tasks', eid, { ...keep, ...o }); } else newTask(o); $('tdlg').close(); render(); };
+  if (eid) { const { k, e, m, ...keep } = S.tasks[eid]; put('tasks', eid, { ...keep, ...o }); } else newTask(o); $('tdlg').close(); if (!eid) placedOne(); render(); };
 $('tform').addEventListener('input', chips); $('tform').addEventListener('change', chips);
 
 /* ---------- actions ---------- */
@@ -541,9 +555,9 @@ const A = {
   stepI: v => { const [id, k, i] = two(v), t = S.tasks[id], s = t.steps[i], T = T0(), on = stepOn(t, s, k); const flip = d => put('tasks', id, { ...t, steps: t.steps.map(x => x === s ? { ...x, d } : x) });
     if (on) return act('Not yet, then.', [['tasks', id], ['days', T]], () => { flip(''); const L = [...(day(T).done || [])], j = L.findLastIndex(x => x.s && x.id === id && x.title === s.t); if (j >= 0) { L.splice(j, 1); setDay(T, { done: L }); } });
     act('One step down.', [['tasks', id], ['days', T]], () => { flip(t.rep ? k : T); setDay(T, { done: [...(day(T).done || []), { id, t: Date.now(), title: s.t, s: 1 }] }); }); },
-  matter: v => { const [id, n] = two(v), { m, ...t } = S.tasks[id]; put('tasks', id, m === +n ? t : { ...t, m: +n }); render(); },
-  sort: v => { const [id, n] = two(v), t = { ...unsorted().find(x => x.id === id), m: +n }; act({ first: 'Do this first.', plan: 'Matters, no rush.', quick: 'Keep it quick.', letgo: 'You could let this one go.' }[square(t)], [['tasks', id]], () => put('tasks', id, { ...S.tasks[id], m: +n })); }, sortNo: id => { skipped.add(id); render(); },
-  giveDay: v => { const [id, k] = two(v); move(id, k, `It has a day now: ${fmt(k, { weekday: 'long' })}.`); go('later-plan'); }, letgo: id => act('Let go. One less thing to carry.', [['tasks', id]], () => put('tasks', id, null)),
+  matter: v => { const [id, n] = two(v), { m, ...t } = S.tasks[id]; put('tasks', id, m === +n ? t : { ...t, m: +n }); placedOne(); render(); },
+  sort: v => { const [id, n] = two(v), t = { ...unsorted().find(x => x.id === id), m: +n }; act({ first: 'Do this first.', plan: 'Matters, no rush.', quick: 'Keep it quick.', letgo: 'You could let this one go.' }[square(t)], [['tasks', id]], () => put('tasks', id, { ...S.tasks[id], m: +n })); placedOne(); }, sortNo: id => { skipped.add(id); render(); },
+  giveDay: v => { const [id, k] = two(v); move(id, k, `It has a day now: ${fmt(k, { weekday: 'long' })}.`); placed = true; go('later-plan'); }, letgo: id => { act('Let go. One less thing to carry.', [['tasks', id]], () => put('tasks', id, null)); placedOne(); },
   heft: v => { const [id, n] = two(v), { e, ...t } = S.tasks[id]; put('tasks', id, e === +n ? t : { ...t, e: +n }); render(); },
   tomorrow: v => { const to = up(); move(two(v)[0], add(T0(), 1), 'Moved to tomorrow. No harm done.'); go(to); }, pull: v => { const to = up(); move(two(v)[0], T0(), 'It’s on today.'); if (view === 'thing') go(to); },
   skipNow: v => { const [id, k] = two(v); act('Skipped this once.', [['days', k]], () => setDay(k, { skip: [...(day(k).skip || []), id] })); if (view === 'thing') go('today'); }, skip: () => { $('tdlg').close(); A.skipNow(eid + '|' + (eday || T0())); },
@@ -628,17 +642,24 @@ document.addEventListener('input', e => { const x = e.target; if (x.dataset.draf
 $('cancel').addEventListener('click', () => $('dlg').close());
 $('dform').addEventListener('submit', e => { e.preventDefault(); const w = e.submitter?.value || 'today', v = $('what').value, L = v.split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); if (!L.length) return $('what').focus(); const clear = () => { $('what').value = ''; ls.set(LS + '-draft', null); $('dlg').close(); };
   if (PAGES[w]) { clear(); if (note(w, L)) { const u = undoFn; undoFn = () => { u(); $('what').value = v; ls.set(LS + '-draft', v); }; } return; }
-  if (w === 'other') { const o = read(L[0]); clear(); if (L.length > 1) L.slice(1).forEach(title => newTask({ title })); form(null, '', { ti: o.title, tdate: '', ttime: o.time || '', tprep: 0, trep: '', tsteps: '', tk: '', tef: '' }); return; }
-  const ids = L.map((x, i) => { const o = w === 'later' ? { title: x } : read(x); return newTask({ ...o, at: Date.now() + i, date: w === 'later' ? '' : w === 'tomorrow' ? add(T0(), 1) : view === 'today' && dayk > T0() ? dayk : T0() }); });
-  clear(); render(); toast(ids.length > 1 ? `${ids.length} things out of your head.` : 'Got it. You can forget it now.', () => { ids.forEach(i => put('tasks', i, null)); $('what').value = v; ls.set(LS + '-draft', v); render(); }); });
+  const sq = view === 'later' && SQ[arg] ? arg : '', m = sq ? { m: ['first', 'plan'].includes(sq) ? 1 : 0 } : {};                // written down inside a square: it matters as much as that square says
+  if (w === 'other') { const o = read(L[0]); clear(); if (L.length > 1) L.slice(1).forEach(title => newTask({ title, ...m })); form(null, '', { tm: sq ? String(m.m) : '', ti: o.title, tdate: '', ttime: o.time || '', tprep: 0, trep: '', tsteps: '', tk: '', tef: '' }); return; }
+  const ids = L.map((x, i) => { const o = w === 'later' ? { title: x } : read(x); return newTask({ ...o, ...m, at: Date.now() + i, date: w === 'later' ? '' : w === 'tomorrow' ? add(T0(), 1) : view === 'today' && dayk > T0() ? dayk : T0() }); });
+  const to = sq && SQ[square(sortable().find(t => t.id === ids[0]))][0]; clear(); placedOne(); render(); toast(ids.length > 1 ? `${ids.length} things out of your head.` : to ? `Got it. It’s in “${to}”.` : 'Got it. You can forget it now.', () => { ids.forEach(i => put('tasks', i, null)); $('what').value = v; ls.set(LS + '-draft', v); render(); }); });
 
 /* ---------- start ---------- */
-addEventListener('hashchange', route);
+if (framed) addEventListener('hashchange', () => route());
+else {
+  addEventListener('popstate', e => { const t = e.state?.t; if (t) way = t; else { way = [...way, hash()]; history.replaceState({ t: way }, ''); } if (moving && t) { moving = false; return align(); } moving = false; route(way.at(-1)); keepWay(); });
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(decodeURIComponent(a.getAttribute('href').slice(1))); });
+}
 setInterval(() => { if (!document.hidden) render(); }, 20000); setInterval(tick, 1000); document.addEventListener('pointerdown', () => { if (ticking()) ear(); }); document.addEventListener('visibilitychange', tick);
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ what: $('what').value, hash: location.hash, dayk, dlg: $('tdlg').open ? { eid, eday, v: Object.fromEntries(FI.map(i => [i, $(i).value])) } : null }));
 function boot(d) {
-  $('what').value = d?.what || ls.get(LS + '-draft') || ''; dayk = d?.dayk || null; if (d?.hash && !location.hash) location.hash = d.hash; [view, arg] = parts(); render();
+  $('what').value = d?.what || ls.get(LS + '-draft') || ''; dayk = d?.dayk || null; if (d?.hash && !location.hash) location.hash = d.hash; [view, arg] = parts();
+  if (!framed) { const t = history.state?.t, i = t?.findIndex(x => /^later/.test(x)); if (t?.at(-1) === here()) { way = t; last = t.at(-2) || ''; if (i > 0) { from4 = t[i - 1]; placed = !t.includes('later'); } } else { mark('replaceState', way); keepWay(); } }
+  render();
   const wait = setInterval(() => { if (!open) return; clearInterval(wait); if (d?.dlg) form(d.dlg.eid, d.dlg.eday, d.dlg.v); }, 100);
   connect();
 }
