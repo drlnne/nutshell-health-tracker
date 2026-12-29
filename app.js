@@ -545,14 +545,18 @@ function finish(id, k) { const t = S.tasks[id]; if (!t) return; const T = today(
 
 
 /* ---------- the one form ---------- */
-let eid = null, eday = '';
-const chips = () => { const T = today(), sat = add(monday(T), 5), v = $('tdate').value, c = [['Today', T], ['Tomorrow', add(T, 1)], ...(gap(T, sat) > 1 ? [['Saturday', sat]] : []), ['Next Monday', add(monday(T), 7)], ['Later', '']]; paint('when', c.map((x, i) => btn('when', x[1], x[0], '', `aria-pressed="${v === x[1]}"`)).join('')); $('lprep').hidden = !$('ttime').value; $('lk').hidden = !!$('tdate').value; };
-function form(id, k, o) { const t = S.tasks[id] || { title: '', date: k, time: '', prep: 0, rep: '', steps: [] }; eid = S.tasks[id] ? id : null; eday = k; const v = o || { ti: t.title, tdate: t.date || '', ttime: t.time || '', tprep: t.prep || 0, trep: t.rep || '', tsteps: (t.steps || []).map(s => s.t).join('\n'), tk: t.k || '', tef: t.e || '', tm: t.m ?? '' };
-  for (const i in v) $(i).value = v[i]; $('tdh').textContent = eid ? 'Edit this thing' : 'Add something'; $('tdel').hidden = !eid; $('tskip').hidden = !(eid && t.rep && k); chips(); if (!$('tdlg').open) $('tdlg').showModal(); grow($('tsteps')); $(eid ? 'tdh' : 'ti').focus(); }
+let eid = null, eday = '', jots = null;     // jots: things just written down that get their details now, one after the other. L = the lines still to go
+const chips = () => { const T = today(), sat = add(monday(T), 5), v = $('tdate').value || ($('ttime').value || $('trep').value ? T : ''), c = [['Today', T], ['Tomorrow', add(T, 1)], ...(gap(T, sat) > 1 ? [['Saturday', sat]] : []), ['Next Monday', add(monday(T), 7)], ['Later', '']]; paint('when', c.map((x, i) => btn('when', x[1], x[0], '', `aria-pressed="${v === x[1]}"`)).join('')); $('lprep').hidden = $('tnot').hidden = !$('ttime').value; $('lk').hidden = !!$('tdate').value; };
+function form(id, k, o, fold) { const t = S.tasks[id] || { title: '', date: k, time: '', prep: 0, rep: '', steps: [] }; eid = S.tasks[id] ? id : null; eday = k; const v = o || { ti: t.title, tdate: t.date || '', ttime: t.time || '', tprep: t.prep || 0, trep: t.rep || '', tsteps: (t.steps || []).map(s => s.t).join('\n'), tk: t.k || '', tef: t.e || '', tm: t.m ?? '' };
+  for (const i in v) $(i).value = v[i]; $('tdh').textContent = eid ? 'Edit this thing' : jots?.n > 1 ? `Thing ${jots.n - jots.L.length + 1} of ${jots.n}` : 'Add something'; $('tsave').textContent = !eid && jots?.L.length > 1 ? 'Save and next' : 'Save'; $('tmore').hidden = !!fold; $('tmoreb').hidden = !fold; $('tmisc').hidden = !eid; $('tskip').hidden = !(eid && t.rep && k); chips(); if (!$('tdlg').open) $('tdlg').showModal(); grow($('tsteps')); $('tdlg').scrollTop = 0; $(v.ti ? 'tdh' : 'ti').focus({ preventScroll: true }); }     // no keyboard over the form when it already has a name
 const FI = ['ti', 'tdate', 'ttime', 'tprep', 'trep', 'tsteps', 'tk', 'tef', 'tm'];
 $('tform').onsubmit = e => { e.preventDefault(); const title = $('ti').value.trim(); if (!title) return; const old = S.tasks[eid]?.steps || [], time = $('ttime').value, rep = $('trep').value;
   const o = { title, time, rep, date: $('tdate').value || (time || rep ? today() : ''), prep: time ? +$('tprep').value : 0, ...($('tk').value ? { k: $('tk').value } : {}), ...($('tef').value ? { e: +$('tef').value } : {}), ...($('tm').value ? { m: +$('tm').value } : {}), steps: $('tsteps').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30).map(x => ({ t: x, d: old.find(s => s.t === x)?.d || '' })) };
-  if (eid) { const { k, e, m, ...keep } = S.tasks[eid]; put('tasks', eid, { ...keep, ...o }); } else newTask(o); $('tdlg').close(); if (!eid) placedOne(); render(); };
+  if (eid) { const { k, e, m, ...keep } = S.tasks[eid]; put('tasks', eid, { ...keep, ...o }); } else { const id = newTask(o), j = jots; if (j) { j.ids.push(id); j.L.shift(); wrote(j.L.join('\n')); if (j.L.length) { render(); return nextJot(); } jots = null; $('tdlg').close(); return stored(j.ids, j.v, j.sq); } }
+  $('tdlg').close(); render(); };
+const wrote = v => { $('what').value = v; ls.set(LS + '-draft', v || null); }, nextJot = () => { const o = read(jots.L[0] || ''); form(null, '', { ti: o.title, tdate: jots.date, ttime: o.time || '', tprep: 0, trep: '', tsteps: '', tk: '', tef: '', tm: jots.m }, jots.fold); };
+const stored = (ids, v, sq) => { const t = sq && sortable().find(t => t.id === ids[0]), to = t && SQ[square(t)][0]; placedOne(); render(); toast(ids.length > 1 ? `${ids.length} things out of your head.` : to ? `Got it. It’s in “${to}”.` : 'Got it. You can forget it now.', () => { ids.forEach(i => put('tasks', i, null)); wrote(v); render(); }); };
+$('tdlg').addEventListener('close', () => { if (!jots) return; jots = null; if ($('what').value.trim()) $('add').click(); });     // cancelled: back to what was written, nothing is lost
 $('tform').addEventListener('input', chips); $('tform').addEventListener('change', chips);
 
 /* ---------- actions ---------- */
@@ -570,7 +574,7 @@ const A = {
   softEnd: () => { const T = T0(), s = soft(), L = (s.m || []).filter(x => S.tasks[x.id]?.date === x.to); act(L.length || s.hide?.length ? 'Good to have you back. Everything is where it was.' : 'Good to have you back.', [['days', T], ...L.map(x => ['tasks', x.id])], () => { L.forEach(x => put('tasks', x.id, { ...S.tasks[x.id], date: x.from })); const { soft: _, ...d } = day(T); put('days', T, d); }); if (view === 'soft') go(''); },
   retry: () => [...dirty].forEach(flush), mendYes: () => { const c = ls.get(CP); bar(); minding = true; unpack(JSON.stringify(c)); }, mendNo: () => { bar(); minding = true; keep(); }, undo: () => { undoFn?.(); $('toast').hidden = true; }, close: () => $('tdlg').close(),
   day: v => { dayk = v; render(); }, done: v => { const [id, k] = two(v); if (view === 'thing') { const to = up(); finish(id, k); go(to); } else finish(id, k); }, edit: v => form(...two(v)),
-  when: v => { $('tdate').value = v; if (!v) $('ttime').value = ''; chips(); }, notime: () => { $('ttime').value = ''; chips(); },
+  when: v => { $('tdate').value = v; if (!v) $('ttime').value = ''; chips(); }, unfold: () => { $('tmore').hidden = false; $('tmoreb').hidden = true; $('trep').focus(); }, notime: () => { $('ttime').value = ''; chips(); },
   undone: v => { const [k, t] = two(v), x = day(k).done.find(y => String(y.t) === t); act('Back on the list.', [['days', k], ['tasks', x.id]], () => { setDay(k, { done: day(k).done.filter(y => y !== x) }); if (x.task && !S.tasks[x.id]) put('tasks', x.id, x.task); }); },
   stepI: v => { const [id, k, i] = two(v), t = S.tasks[id], s = t.steps[i], T = T0(), on = stepOn(t, s, k); const flip = d => put('tasks', id, { ...t, steps: t.steps.map(x => x === s ? { ...x, d } : x) });
     if (on) return act('Not yet, then.', [['tasks', id], ['days', T]], () => { flip(''); const L = [...(day(T).done || [])], j = L.findLastIndex(x => x.s && x.id === id && x.title === s.t); if (j >= 0) { L.splice(j, 1); setDay(T, { done: L }); } });
@@ -663,12 +667,13 @@ $('add').addEventListener('click', () => { $('dlg').showModal(); grow($('what'))
 $('what').addEventListener('input', e => ls.set(LS + '-draft', e.target.value || null));
 document.addEventListener('input', e => { const x = e.target; if (x.dataset.draft) ls.set(`${LS}-draft-${x.dataset.draft}`, x.value || null); if (x.classList.contains('grow')) grow(x); });
 $('cancel').addEventListener('click', () => $('dlg').close());
-$('dform').addEventListener('submit', e => { e.preventDefault(); const w = e.submitter?.value || 'today', v = $('what').value, L = v.split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); if (!L.length) return $('what').focus(); const clear = () => { $('what').value = ''; ls.set(LS + '-draft', null); $('dlg').close(); };
-  if (PAGES[w]) { clear(); if (note(w, L)) { const u = undoFn; undoFn = () => { u(); $('what').value = v; ls.set(LS + '-draft', v); }; } return; }
+$('dform').addEventListener('submit', e => { e.preventDefault(); const w = e.submitter?.value || 'today', v = $('what').value, L = v.split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); if (!L.length && w !== 'more') return $('what').focus(); const clear = () => { wrote(''); $('dlg').close(); };
+  if (PAGES[w]) { clear(); if (note(w, L)) { const u = undoFn; undoFn = () => { u(); wrote(v); }; } return; }
   const sq = view === 'later' && SQ[arg] ? arg : '', m = sq ? { m: ['first', 'plan'].includes(sq) ? 1 : 0 } : {};                // written down inside a square: it matters as much as that square says
-  if (w === 'other') { const o = read(L[0]); clear(); if (L.length > 1) L.slice(1).forEach(title => newTask({ title, ...m })); form(null, '', { tm: sq ? String(m.m) : '', ti: o.title, tdate: '', ttime: o.time || '', tprep: 0, trep: '', tsteps: '', tk: '', tef: '' }); return; }
-  const ids = L.map((x, i) => { const o = w === 'later' ? { title: x } : read(x); return newTask({ ...o, ...m, at: Date.now() + i, date: w === 'later' ? '' : w === 'tomorrow' ? add(T0(), 1) : view === 'today' && dayk > T0() ? dayk : T0() }); });
-  const to = sq && SQ[square(sortable().find(t => t.id === ids[0]))][0]; clear(); placedOne(); render(); toast(ids.length > 1 ? `${ids.length} things out of your head.` : to ? `Got it. It’s in “${to}”.` : 'Got it. You can forget it now.', () => { ids.forEach(i => put('tasks', i, null)); $('what').value = v; ls.set(LS + '-draft', v); render(); }); });
+  const on = view === 'today' && dayk > T0() ? dayk : T0();
+  if (w === 'other' || w === 'more') { jots = { v, L, n: L.length, ids: [], sq, m: sq ? String(m.m) : '', fold: w === 'other', date: w === 'other' || view === 'later' && !['first', 'quick'].includes(sq) ? '' : on }; $('dlg').close(); return nextJot(); }
+  const ids = L.map((x, i) => { const o = w === 'later' ? { title: x } : read(x); return newTask({ ...o, ...m, at: Date.now() + i, date: w === 'later' ? '' : w === 'tomorrow' ? add(T0(), 1) : on }); });
+  clear(); stored(ids, v, sq); });
 
 /* ---------- start ---------- */
 if (framed) addEventListener('hashchange', () => route());
